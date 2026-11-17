@@ -62,3 +62,31 @@ def test_route_peers_provider(mocker):
     assert resp.get_body() == b'["b", "c", "d"]'
     mock_get_peers.assert_called_once_with("provider", "a", "dev")
     mock_provider_validate.assert_called_once_with(req)
+
+
+def test_route_peers_local_authority(mocker):
+    # arrange
+    mock_get_peers = mocker.patch(
+        "openplan.api.v1.reference.peers._get_peers",
+        return_value=["b", "c", "d"],
+    )
+    mock_local_authority_validate = mocker.patch(
+        "openplan.api.v1.reference.peers.local_authority_path_validate",
+        return_value=("a", "dev"),
+    )
+
+    req = func.HttpRequest(
+        method="GET",
+        url="/api/v1/reference/peers/local_authority/a",
+        body=b"",
+        params={"version": "dev"},
+    )
+
+    # act
+    resp = peers.route_peers_local_authority(req)
+
+    # assert
+    assert resp.status_code == 200
+    assert resp.get_body() == b'["b", "c", "d"]'
+    mock_get_peers.assert_called_once_with("local_authority", "a", "dev")
+    mock_local_authority_validate.assert_called_once_with(req)
