@@ -14,8 +14,12 @@ bp = func.Blueprint()
 logger = logging.getLogger(__name__)
 
 
-def _get_peers(provider: str, version: Version | str | None = None) -> list[str]:
-    peers: dict[str, dict[str, list[str]]] = read_azure_json_file("api/peers.json")
+def _get_peers(
+    geography_type: str, geography_code: str, version: Version | str | None = None
+) -> list[str]:
+    peers: dict[str, dict[str, dict[str, list[str]]]] = read_azure_json_file(
+        "api/peers.json"
+    )
 
     if version is None or version == "dev":
         compare_version = lambda _: True
@@ -25,14 +29,16 @@ def _get_peers(provider: str, version: Version | str | None = None) -> list[str]
         compare_version = lambda v: Version(v) <= version
 
     matching_peers = [
-        (Version(k2), v2) for k2, v2 in peers[provider].items() if compare_version(k2)
+        (Version(k2), v2)
+        for k2, v2 in peers[geography_type][geography_code].items()
+        if compare_version(k2)
     ]
     if not matching_peers:
         return []
     return max(matching_peers, key=lambda x: x[0])[1]
 
 
-@bp.route("v1/reference/peers/{provider}", methods=["GET"])
+@bp.route("v1/reference/peers/provider/{provider}", methods=["GET"])
 @openapi(
     summary="List peer organisations for a provider",
     description="Returns the peer organisations available for the requested provider and version.",
@@ -48,7 +54,7 @@ def _get_peers(provider: str, version: Version | str | None = None) -> list[str]
     },
 )
 @handle_route_errors
-def route_peers(req: func.HttpRequest) -> func.HttpResponse:
+def route_peers_provider(req: func.HttpRequest) -> func.HttpResponse:
     provider, version = provider_path_validate(req)
 
     peers = _get_peers(provider, version)

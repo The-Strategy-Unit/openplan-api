@@ -7,7 +7,7 @@ from openplan.api.v1.reference import peers
 
 @pytest.fixture
 def mock_peers():
-    return {"a": {"v1.0.0": ["b", "c", "d"], "v2.0.0": ["e", "f", "g"]}}
+    return {"provider": {"a": {"v1.0.0": ["b", "c", "d"], "v2.0.0": ["e", "f", "g"]}}}
 
 
 @pytest.mark.parametrize(
@@ -29,14 +29,14 @@ def test__get_peers(mocker, version, expected, mock_peers):
     )
 
     # act
-    result = peers._get_peers("a", version)
+    result = peers._get_peers("provider", "a", version)
 
     # assert
     assert result == expected
     mock_read_azure_json_file.assert_called_once_with("api/peers.json")
 
 
-def test_route_peers(mocker):
+def test_route_peers_provider(mocker):
     # arrange
     mock_get_peers = mocker.patch(
         "openplan.api.v1.reference.peers._get_peers",
@@ -55,10 +55,10 @@ def test_route_peers(mocker):
     )
 
     # act
-    resp = peers.route_peers(req)
+    resp = peers.route_peers_provider(req)
 
     # assert
     assert resp.status_code == 200
     assert resp.get_body() == b'["b", "c", "d"]'
-    mock_get_peers.assert_called_once_with("a", "dev")
+    mock_get_peers.assert_called_once_with("provider", "a", "dev")
     mock_provider_validate.assert_called_once_with(req)
