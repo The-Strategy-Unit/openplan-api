@@ -1,14 +1,20 @@
 import json
-from functools import cache
+import sys
 from io import BytesIO
 
 import polars as pl
 from azure.identity import DefaultAzureCredential
 from azure.storage.blob import BlobServiceClient
+from cachetools import LRUCache, cached
 
 from openplan.api.v1 import settings
 
 __CREDENTIAL: DefaultAzureCredential | None = None
+
+__CACHE = LRUCache(
+    maxsize=settings.CACHE_SIZE_BYTES,
+    getsizeof=sys.getsizeof,
+)
 
 
 def _read_azure_file(file: str) -> BytesIO:
@@ -30,19 +36,19 @@ def _read_azure_file(file: str) -> BytesIO:
     return BytesIO(download_stream.readall())
 
 
-@cache
+@cached(__CACHE)
 def read_azure_parquet_file(file: str) -> pl.LazyFrame:
     with _read_azure_file(file) as f:
         return pl.scan_parquet(f)
 
 
-@cache
+@cached(__CACHE)
 def read_azure_csv_file(file: str) -> pl.LazyFrame:
     with _read_azure_file(file) as f:
         return pl.scan_csv(f)
 
 
-@cache
+@cached(__CACHE)
 def read_azure_json_file(file: str) -> dict:
     with _read_azure_file(file) as f:
         return json.load(f)
