@@ -17,6 +17,7 @@ __CACHE = LRUCache(
 )
 
 
+@cached(__CACHE)
 def _read_azure_file(file: str) -> BytesIO:
     global __CREDENTIAL
     if __CREDENTIAL is None:
@@ -36,19 +37,16 @@ def _read_azure_file(file: str) -> BytesIO:
     return BytesIO(download_stream.readall())
 
 
-@cached(__CACHE)
 def read_azure_parquet_file(file: str) -> pl.LazyFrame:
     with _read_azure_file(file) as f:
         return pl.scan_parquet(f)
 
 
-@cached(__CACHE)
 def read_azure_csv_file(file: str) -> pl.LazyFrame:
     with _read_azure_file(file) as f:
         return pl.scan_csv(f)
 
 
-@cached(__CACHE)
 def read_azure_json_file(file: str) -> dict:
     with _read_azure_file(file) as f:
         return json.load(f)
