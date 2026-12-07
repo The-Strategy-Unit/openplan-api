@@ -39,6 +39,7 @@ def get_tpma_rates_for_provider(
     return (
         read_azure_parquet_file(filename)
         .filter(pl.col("provider") == provider)
+        .filter(pl.col("tpma_code") == tpma)
         .select(pl.col("fyear"), pl.col("denominator"), pl.col("std_rate"))
         .collect()
         .to_dicts()
@@ -54,6 +55,7 @@ def get_tpma_rates_for_fyear(
     return (
         read_azure_parquet_file(filename)
         .filter(pl.col("fyear") == fyear)
+        .filter(pl.col("tpma_code") == tpma)
         .select(pl.col("provider"), pl.col("denominator"), pl.col("std_rate"))
         .collect()
         .to_dicts()
