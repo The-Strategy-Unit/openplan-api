@@ -55,7 +55,9 @@ def get_demographic_factors(
     start_year: int,
     end_year: int,
 ) -> dict[str, dict[int, dict[int, float]]]:
-    filename = f"api/{version}/provider/demographics/{demog_type}/fyear={fyear}/provider={provider}/variant={variant}/part-0.csv"
+    filename = (
+        f"{version}/provider/demographics/{demog_type}/{fyear}/{provider}/{variant}.csv"
+    )
 
     df = (
         read_azure_csv_file(filename)

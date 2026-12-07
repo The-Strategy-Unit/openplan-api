@@ -35,7 +35,7 @@ def get_tpma_rates_for_provider(
     provider: str,
     tpma: str,
 ) -> list[dict[str, Any]]:
-    filename = f"api/{version}/provider/rates/{tpma}.parquet"
+    filename = f"{version}/provider/rates.parquet"
     return (
         read_azure_parquet_file(filename)
         .filter(pl.col("provider") == provider)
@@ -50,7 +50,7 @@ def get_tpma_rates_for_fyear(
     fyear: int,
     tpma: str,
 ) -> list[dict[str, Any]]:
-    filename = f"api/{version}/provider/rates/{tpma}.parquet"
+    filename = f"{version}/provider/rates.parquet"
     return (
         read_azure_parquet_file(filename)
         .filter(pl.col("fyear") == fyear)
