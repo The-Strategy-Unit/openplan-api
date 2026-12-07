@@ -28,11 +28,12 @@ def test_get_tpma_rates_for_provider(mocker, provider, expected):
     # arrange
     df = pl.DataFrame(
         {
-            "provider": ["A", "A", "B", "B"],
-            "fyear": [202324, 202425, 202324, 202425],
-            "denominator": [1, 2, 3, 4],
-            "std_rate": [0.1, 0.2, 0.3, 0.4],
-            "other_column": [5, 6, 7, 8],
+            "provider": ["A", "A", "B", "B", "C", "C"],
+            "fyear": [202324, 202425, 202324, 202425, 202324, 202425],
+            "denominator": [1, 2, 3, 4, 5, 6],
+            "std_rate": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6],
+            "other_column": [5, 6, 7, 8, 9, 10],
+            "tpma_code": ["tpma1", "tpma1", "tpma1", "tpma1", "tpma2", "tpma2"],
         }
     ).lazy()
 
@@ -44,9 +45,7 @@ def test_get_tpma_rates_for_provider(mocker, provider, expected):
     actual = rates.get_tpma_rates_for_provider("v1", provider, "tpma1")
 
     # assert
-    mock_read_azure_parquet_file.assert_called_once_with(
-        "api/v1/provider/rates/tpma1.parquet"
-    )
+    mock_read_azure_parquet_file.assert_called_once_with("v1/provider/rates.parquet")
 
     assert actual == expected
 
@@ -57,15 +56,31 @@ def test_get_tpma_rates_for_provider(mocker, provider, expected):
         (
             202324,
             [
-                {"provider": "A", "denominator": 1, "std_rate": 0.1},
-                {"provider": "B", "denominator": 3, "std_rate": 0.3},
+                {
+                    "provider": "A",
+                    "denominator": 1,
+                    "std_rate": 0.1,
+                },
+                {
+                    "provider": "B",
+                    "denominator": 3,
+                    "std_rate": 0.3,
+                },
             ],
         ),
         (
             202425,
             [
-                {"provider": "A", "denominator": 2, "std_rate": 0.2},
-                {"provider": "B", "denominator": 4, "std_rate": 0.4},
+                {
+                    "provider": "A",
+                    "denominator": 2,
+                    "std_rate": 0.2,
+                },
+                {
+                    "provider": "B",
+                    "denominator": 4,
+                    "std_rate": 0.4,
+                },
             ],
         ),
     ],
@@ -74,11 +89,12 @@ def test_get_tpma_rates_for_fyear(mocker, fyear, expected):
     # arrange
     df = pl.DataFrame(
         {
-            "provider": ["A", "A", "B", "B"],
-            "fyear": [202324, 202425, 202324, 202425],
-            "denominator": [1, 2, 3, 4],
-            "std_rate": [0.1, 0.2, 0.3, 0.4],
-            "other_column": [5, 6, 7, 8],
+            "provider": ["A", "A", "B", "B", "C", "C"],
+            "fyear": [202324, 202425, 202324, 202425, 202324, 202425],
+            "denominator": [1, 2, 3, 4, 5, 6],
+            "std_rate": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6],
+            "other_column": [5, 6, 7, 8, 9, 10],
+            "tpma_code": ["tpma1", "tpma1", "tpma1", "tpma1", "tpma2", "tpma2"],
         }
     ).lazy()
 
@@ -90,9 +106,7 @@ def test_get_tpma_rates_for_fyear(mocker, fyear, expected):
     actual = rates.get_tpma_rates_for_fyear("v1", fyear, "tpma1")
 
     # assert
-    mock_read_azure_parquet_file.assert_called_once_with(
-        "api/v1/provider/rates/tpma1.parquet"
-    )
+    mock_read_azure_parquet_file.assert_called_once_with("v1/provider/rates.parquet")
 
     assert actual == expected
 

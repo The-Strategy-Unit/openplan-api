@@ -82,7 +82,7 @@ def test_get_demographic_factors(mocker):
     mock_read_azure_csv_file = mocker.patch(
         "openplan.api.v1.demographics.read_azure_csv_file", return_value=df
     )
-    expected_file_path = "api/dev/provider/demographics/population/fyear=202425/provider=a/variant=b/part-0.csv"
+    expected_file_path = "dev/provider/demographics/population/202425/a/b.csv"
 
     # act
     actual = get_demographic_factors("dev", "population", 202425, "a", "b", 2024, 2047)
