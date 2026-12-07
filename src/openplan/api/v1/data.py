@@ -1,6 +1,7 @@
 import json
 import sys
 from io import BytesIO
+from threading import Condition, RLock
 
 import polars as pl
 from azure.identity import DefaultAzureCredential
@@ -16,9 +17,12 @@ __CACHE = LRUCache(
     getsizeof=sys.getsizeof,
 )
 
+__CACHE_LOCK = RLock()
+__CACHE_CONDITION = Condition(__CACHE_LOCK)
 
-@cached(__CACHE)
-def _read_azure_file(file: str) -> BytesIO:
+
+@cached(__CACHE, lock=__CACHE_LOCK, condition=__CACHE_CONDITION)
+def _read_azure_file(file: str) -> bytes:
     global __CREDENTIAL
     if __CREDENTIAL is None:
         __CREDENTIAL = DefaultAzureCredential()
@@ -34,19 +38,22 @@ def _read_azure_file(file: str) -> BytesIO:
     blob_client = container_client.get_blob_client(file)
     download_stream = blob_client.download_blob()
 
-    return BytesIO(download_stream.readall())
+    return download_stream.readall()
 
 
 def read_azure_parquet_file(file: str) -> pl.LazyFrame:
-    with _read_azure_file(file) as f:
+    content = _read_azure_file(file)
+    with BytesIO(content) as f:
         return pl.scan_parquet(f)
 
 
 def read_azure_csv_file(file: str) -> pl.LazyFrame:
-    with _read_azure_file(file) as f:
+    content = _read_azure_file(file)
+    with BytesIO(content) as f:
         return pl.scan_csv(f)
 
 
 def read_azure_json_file(file: str) -> dict:
-    with _read_azure_file(file) as f:
+    content = _read_azure_file(file)
+    with BytesIO(content) as f:
         return json.load(f)
