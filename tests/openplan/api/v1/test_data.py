@@ -1,4 +1,3 @@
-
 from openplan.api.v1 import data, settings
 
 
