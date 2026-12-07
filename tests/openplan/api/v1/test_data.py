@@ -18,9 +18,7 @@ def test_read_azure_file(mocker):
     container_client_mock = blob_service_client_mock().get_container_client
     blob_client_mock = container_client_mock().get_blob_client
     download_blob_mock = blob_client_mock().download_blob
-    download_blob_mock().readall.return_value = "file content"
-
-    bytes_mock = mocker.patch("openplan.api.v1.data.BytesIO", return_value="bytes")
+    download_blob_mock().readall.return_value = b"file content"
 
     blob_service_client_mock.reset_mock()
 
@@ -40,9 +38,8 @@ def test_read_azure_file(mocker):
     blob_client_mock.assert_called_once_with("file")
     download_blob_mock.assert_called_once()
 
-    bytes_mock.assert_called_once_with("file content")
-    assert actual1 == "bytes"
-    assert actual2 == "bytes"
+    assert actual1 == b"file content"
+    assert actual2 == b"file content"
 
 
 def test_read_azure_file_uses_cached_credential(mocker):
@@ -55,7 +52,7 @@ def test_read_azure_file_uses_cached_credential(mocker):
     container_client_mock = blob_service_client_mock().get_container_client
     blob_client_mock = container_client_mock().get_blob_client
     download_blob_mock = blob_client_mock().download_blob
-    download_blob_mock().readall.return_value = "file content"
+    download_blob_mock().readall.return_value = b"file content"
 
     mocker.patch("openplan.api.v1.data.BytesIO", return_value="bytes")
 
@@ -73,17 +70,21 @@ def test_read_azure_parquet_file(mocker):
     mock_scan_parquet = mocker.patch(
         "openplan.api.v1.data.pl.scan_parquet", return_value="lazyframe"
     )
-    v = BytesIO(b"file content")
     mock_read_azure_file = mocker.patch(
-        "openplan.api.v1.data._read_azure_file", return_value=v
+        "openplan.api.v1.data._read_azure_file", return_value=b"file content"
     )
+    mock_bytes_io = mocker.patch(
+        "openplan.api.v1.data.BytesIO",
+    )
+    mock_bytes_io.return_value.__enter__.return_value = "bytes"
 
     # act
     actual = data.read_azure_parquet_file("file")
 
     # assert
     mock_read_azure_file.assert_called_once_with("file")
-    mock_scan_parquet.assert_called_once_with(v)
+    mock_bytes_io.assert_called_once_with(b"file content")
+    mock_scan_parquet.assert_called_once_with("bytes")
     assert actual == "lazyframe"
 
 
@@ -92,25 +93,34 @@ def test_read_azure_csv_file(mocker):
     mock_scan_csv = mocker.patch(
         "openplan.api.v1.data.pl.scan_csv", return_value="lazyframe"
     )
-    v = BytesIO(b"file content")
     mock_read_azure_file = mocker.patch(
-        "openplan.api.v1.data._read_azure_file", return_value=v
+        "openplan.api.v1.data._read_azure_file", return_value=b"file content"
     )
+    mock_bytes_io = mocker.patch(
+        "openplan.api.v1.data.BytesIO",
+    )
+    mock_bytes_io.return_value.__enter__.return_value = "bytes"
 
     # act
     actual = data.read_azure_csv_file("file")
 
     # assert
     mock_read_azure_file.assert_called_once_with("file")
-    mock_scan_csv.assert_called_once_with(v)
+    mock_bytes_io.assert_called_once_with(b"file content")
+    mock_scan_csv.assert_called_once_with("bytes")
     assert actual == "lazyframe"
 
 
 def test_read_azure_json_file(mocker):
     # arrange
-    v = BytesIO(b'{"key": "value"}')
     mock_read_azure_file = mocker.patch(
-        "openplan.api.v1.data._read_azure_file", return_value=v
+        "openplan.api.v1.data._read_azure_file", return_value=b"file content"
+    )
+    mock_bytes_io = mocker.patch(
+        "openplan.api.v1.data.BytesIO",
+    )
+    mock_bytes_io.return_value.__enter__.return_value.read.return_value = (
+        b'{"key": "value"}'
     )
 
     # act
@@ -118,4 +128,5 @@ def test_read_azure_json_file(mocker):
 
     # assert
     mock_read_azure_file.assert_called_once_with("file")
+    mock_bytes_io.assert_called_once_with(b"file content")
     assert actual == {"key": "value"}
