@@ -4,7 +4,7 @@ import azure.functions as func
 from azure_functions_openapi import get_openapi_json, render_swagger_ui
 
 from openplan.api.v1 import demographics, tpmas
-from openplan.api.v1.reference import peers, providers
+from openplan.api.v1.reference import local_authorities, peers, providers
 from openplan.api.v1.tpmas import rates
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
@@ -31,3 +31,4 @@ app.register_blueprint(providers.bp)
 app.register_blueprint(rates.bp)
 app.register_blueprint(demographics.bp)
 app.register_blueprint(tpmas.bp)
+app.register_blueprint(local_authorities.bp)
