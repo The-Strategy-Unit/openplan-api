@@ -8,6 +8,7 @@ dependencies = [
   "azure-functions-openapi",
   "azure-identity",
   "azure-storage-blob",
+  "cachetools>=8.0.1",
   "packaging>=26.3",
   "polars",
   "pydantic>=2.7,<3",

@@ -1,17 +1,28 @@
 import json
-from functools import cache
+import sys
 from io import BytesIO
+from threading import Condition, RLock
 
 import polars as pl
 from azure.identity import DefaultAzureCredential
 from azure.storage.blob import BlobServiceClient
+from cachetools import LRUCache, cached
 
 from openplan.api.v1 import settings
 
 __CREDENTIAL: DefaultAzureCredential | None = None
 
+__CACHE = LRUCache(
+    maxsize=settings.CACHE_SIZE_BYTES,
+    getsizeof=sys.getsizeof,
+)
 
-def _read_azure_file(file: str) -> BytesIO:
+__CACHE_LOCK = RLock()
+__CACHE_CONDITION = Condition(__CACHE_LOCK)
+
+
+@cached(__CACHE, lock=__CACHE_LOCK, condition=__CACHE_CONDITION)
+def _read_azure_file(file: str) -> bytes:
     global __CREDENTIAL
     if __CREDENTIAL is None:
         __CREDENTIAL = DefaultAzureCredential()
@@ -27,22 +38,22 @@ def _read_azure_file(file: str) -> BytesIO:
     blob_client = container_client.get_blob_client(file)
     download_stream = blob_client.download_blob()
 
-    return BytesIO(download_stream.readall())
+    return download_stream.readall()
 
 
-@cache
 def read_azure_parquet_file(file: str) -> pl.LazyFrame:
-    with _read_azure_file(file) as f:
+    content = _read_azure_file(file)
+    with BytesIO(content) as f:
         return pl.scan_parquet(f)
 
 
-@cache
 def read_azure_csv_file(file: str) -> pl.LazyFrame:
-    with _read_azure_file(file) as f:
+    content = _read_azure_file(file)
+    with BytesIO(content) as f:
         return pl.scan_csv(f)
 
 
-@cache
 def read_azure_json_file(file: str) -> dict:
-    with _read_azure_file(file) as f:
+    content = _read_azure_file(file)
+    with BytesIO(content) as f:
         return json.load(f)
