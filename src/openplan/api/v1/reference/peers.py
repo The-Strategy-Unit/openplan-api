@@ -52,7 +52,7 @@ def _get_peers(
     responses={
         200: {
             "description": "Successful response",
-            "content": {"application/json": {"schema": {"type": "object"}}},
+            "content": {"application/json": {"schema": {"type": "string"}}},
         },
         400: {"description": "Invalid request parameters"},
     },
@@ -74,9 +74,16 @@ def route_peers_provider(req: func.HttpRequest) -> func.HttpResponse:
     querystring=VersionQuery,
     responses={
         200: {
-            "description": "Successful response",
-            "schema": {"type": "array", "items": {"type": "string"}},
-        },
+              "description": "Successful response",
+              "content": {
+                  "application/json": {
+                      "schema": {
+                          "type": "array",
+                          "items": {"type": "string"},
+                      }
+                  }
+              },
+          },
         400: {"description": "Invalid request parameters"},
     },
 )
