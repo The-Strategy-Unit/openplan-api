@@ -10,14 +10,15 @@ from openplan.api.v1 import settings
 from openplan.api.v1.data import read_azure_csv_file
 from openplan.api.v1.handle_route_errors import handle_route_errors
 from openplan.api.v1.models.version import VersionQuery, version_query_validate
-from openplan.api.v1.reference.providers import ProviderCode
+from openplan.api.v1.reference.geographies import GeographyPath, GeographyType
 
 bp = func.Blueprint()
 logger = logging.getLogger(__name__)
 
 
 class DemographicFactorsPath(BaseModel):
-    provider: ProviderCode
+    geography_type: GeographyType
+    geography_code: str
     start_year: int = Field(
         ...,
         ge=settings.MIN_BASELINE_YEAR,
@@ -50,14 +51,16 @@ def get_demographic_factors(
     version: str,
     demog_type: str,
     fyear: int,
-    provider: str,
+    geography_type: str,
+    geography_code: str,
     variant: str,
     start_year: int,
     end_year: int,
 ) -> dict[str, dict[int, dict[int, float]]]:
-    filename = (
-        f"{version}/provider/demographics/{demog_type}/{fyear}/{provider}/{variant}.csv"
-    )
+    if geography_type == "local_authority":
+        geography_type = "lad23cd"
+
+    filename = f"{version}/{geography_type}/demographics/{demog_type}/{fyear}/{geography_code}/{variant}.csv"
 
     df = (
         read_azure_csv_file(filename)
@@ -83,7 +86,7 @@ def get_demographic_factors(
 
 
 @bp.route(
-    route="v1/demographics/provider/{provider}/{start_year}/{end_year}/{variant}",
+    route="v1/demographics/{geography_type}/{geography_code}/{start_year}/{end_year}/{variant}",
     methods=["GET"],
 )
 @openapi(
@@ -105,21 +108,28 @@ def route_demographic_factors(req: func.HttpRequest) -> func.HttpResponse:
     version = version_query_validate(req)
     route_params = DemographicFactorsPath.model_validate(
         {
-            "provider": req.route_params.get("provider"),
+            "geography_type": req.route_params.get("geography_type"),
+            "geography_code": req.route_params.get("geography_code"),
             "start_year": req.route_params.get("start_year"),
             "end_year": req.route_params.get("end_year"),
             "variant": req.route_params.get("variant"),
         }
     )
-    provider = route_params.provider
+    geography = GeographyPath.model_validate(
+        {
+            "geography_type": route_params.geography_type,
+            "geography_code": route_params.geography_code,
+        }
+    )
+
     start_year = route_params.start_year
     end_year = route_params.end_year
     variant = route_params.variant
 
     logger.info(
-        "Request for demographic factors: version=%s, provider=%s, start_year=%d, end_year=%d, variant=%s",
+        "Request for demographic factors: version=%s, geography=%s, start_year=%d, end_year=%d, variant=%s",
         version,
-        provider,
+        geography,
         start_year,
         end_year,
         variant,
@@ -132,7 +142,8 @@ def route_demographic_factors(req: func.HttpRequest) -> func.HttpResponse:
             version,
             demog_type,
             fyear,
-            provider,
+            geography.geography_type,
+            geography.geography_code,
             variant,
             start_year,
             end_year,

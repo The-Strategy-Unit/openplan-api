@@ -1,4 +1,4 @@
-from unittest.mock import patch
+from unittest.mock import Mock
 
 import azure.functions as func
 import polars as pl
@@ -9,37 +9,27 @@ from openplan.api.v1.demographics import (
     get_demographic_factors,
     route_demographic_factors,
 )
+from openplan.api.v1.reference.geographies import GeographyPath
 
 
 @pytest.mark.parametrize(
-    "start_year,end_year", [(2023, 2024), (2024, 2025), (2024, 2047)]
+    "geography_type,geography_code,start_year,end_year",
+    [
+        ("provider", "R00", 2023, 2024),
+        ("local_authority", "E06000000", 2024, 2025),
+        ("icb", "R00", 2024, 2047),
+    ],
 )
-def test_DemographicFactorsPath_valid(start_year, end_year):
-
-    with patch(
-        "openplan.api.v1.reference.providers.is_valid_provider", return_value=True
-    ):
-        DemographicFactorsPath(
-            provider="R00",
-            start_year=start_year,
-            end_year=end_year,
-            variant="some_variant",
-        )
-
-
-def test_DemographicFactorsPath_invalid_provider():
-    with (
-        patch(
-            "openplan.api.v1.reference.providers.is_valid_provider", return_value=False
-        ),
-        pytest.raises(ValueError),
-    ):
-        DemographicFactorsPath(
-            provider="R00",
-            start_year=2024,
-            end_year=2047,
-            variant="some_variant",
-        )
+def test_DemographicFactorsPath_valid(
+    geography_type, geography_code, start_year, end_year
+):
+    DemographicFactorsPath(
+        geography_type=geography_type,
+        geography_code=geography_code,
+        start_year=start_year,
+        end_year=end_year,
+        variant="some_variant",
+    )
 
 
 @pytest.mark.parametrize(
@@ -54,21 +44,24 @@ def test_DemographicFactorsPath_invalid_provider():
     ],
 )
 def test_DemographicFactorsPath_invalid_years(start_year, end_year):
-    with (
-        patch(
-            "openplan.api.v1.reference.providers.is_valid_provider", return_value=True
-        ),
-        pytest.raises(ValueError),
-    ):
+    with pytest.raises(ValueError):
         DemographicFactorsPath(
-            provider="R00",
+            geography_type="provider",
+            geography_code="R00",
             start_year=start_year,
             end_year=end_year,
             variant="some_variant",
         )
 
 
-def test_get_demographic_factors(mocker):
+@pytest.mark.parametrize(
+    "geography_type,expected_file_path",
+    [
+        ("provider", "dev/provider/demographics/population/202425/a/b.csv"),
+        ("local_authority", "dev/lad23cd/demographics/population/202425/a/b.csv"),
+    ],
+)
+def test_get_demographic_factors(mocker, geography_type, expected_file_path):
     # arrange
     df = pl.DataFrame(
         {
@@ -82,10 +75,11 @@ def test_get_demographic_factors(mocker):
     mock_read_azure_csv_file = mocker.patch(
         "openplan.api.v1.demographics.read_azure_csv_file", return_value=df
     )
-    expected_file_path = "dev/provider/demographics/population/202425/a/b.csv"
 
     # act
-    actual = get_demographic_factors("dev", "population", 202425, "a", "b", 2024, 2047)
+    actual = get_demographic_factors(
+        "dev", "population", 202425, geography_type, "a", "b", 2024, 2047
+    )
 
     # assert
     mock_read_azure_csv_file.assert_called_once_with(expected_file_path)
@@ -109,7 +103,8 @@ def test_route_demographic_factors(mocker):
         body=b"",
         params={},
         route_params={
-            "provider": "RL4",
+            "geography_type": "provider",
+            "geography_code": "R00",
             "start_year": "2024",
             "end_year": "2047",
             "variant": "migration_category",
@@ -120,13 +115,23 @@ def test_route_demographic_factors(mocker):
         side_effect=["population", "births"],
     )
 
-    # act
+    m = Mock()
+    m.geography_type = "provider"
+    m.geography_code = "R00"
 
-    with patch(
-        "openplan.api.v1.reference.providers.is_valid_provider", return_value=True
-    ):
-        resp = route_demographic_factors(req)
+    mock_validate_geography = mocker.patch.object(
+        GeographyPath, "model_validate", return_value=m
+    )
+
+    # act
+    resp = route_demographic_factors(req)
 
     # assert
     assert resp.status_code == 200
     assert resp.get_body() == b'{"population": "population", "births": "births"}'
+    mock_validate_geography.assert_called_once_with(
+        {
+            "geography_type": "provider",
+            "geography_code": "R00",
+        }
+    )
