@@ -36,70 +36,17 @@ def test__get_peers(mocker, version, expected, mock_peers):
     mock_read_azure_json_file.assert_called_once_with("api/peers.json")
 
 
-def test_route_peers_provider(mocker):
-    # arrange
-    mock_get_peers = mocker.patch(
-        "openplan.api.v1.reference.peers._get_peers",
-        return_value=["b", "c", "d"],
-    )
-    mock_provider_validate = mocker.patch(
-        "openplan.api.v1.reference.peers.provider_path_validate",
-        return_value=("a", "dev"),
-    )
-
-    req = func.HttpRequest(
-        method="GET",
-        url="/api/v1/reference/peers/a",
-        body=b"",
-        params={"version": "dev"},
-    )
-
-    # act
-    resp = peers.route_peers_provider(req)
-
-    # assert
-    assert resp.status_code == 200
-    assert resp.get_body() == b'["b", "c", "d"]'
-    mock_get_peers.assert_called_once_with("provider", "a", "dev")
-    mock_provider_validate.assert_called_once_with(req)
-
-
-def test_route_peers_local_authority(mocker):
-    # arrange
-    mock_get_peers = mocker.patch(
-        "openplan.api.v1.reference.peers._get_peers",
-        return_value=["b", "c", "d"],
-    )
-    mock_local_authority_validate = mocker.patch(
-        "openplan.api.v1.reference.peers.local_authority_path_validate",
-        return_value=("a", "dev"),
-    )
-
-    req = func.HttpRequest(
-        method="GET",
-        url="/api/v1/reference/peers/local_authority/a",
-        body=b"",
-        params={"version": "dev"},
-    )
-
-    # act
-    resp = peers.route_peers_local_authority(req)
-
-    # assert
-    assert resp.status_code == 200
-    assert resp.get_body() == b'["b", "c", "d"]'
-    mock_get_peers.assert_called_once_with("local_authority", "a", "dev")
-    mock_local_authority_validate.assert_called_once_with(req)
-
-
 @pytest.mark.parametrize(
-    "route, geography_type, code",
+    "geography_type, code, filename, expected",
     [
-        (peers.route_peers_provider, "provider", "R00"),
-        (peers.route_peers_local_authority, "local_authority", "E06000000"),
+        ("provider", "R00", "providers", b'["peer"]'),
+        ("local_authority", "E06000000", "local_authorities", b'["peer"]'),
+        ("icb", "R00", "icbs", b"[]"),
     ],
 )
-def test_route_peers_validates_geography(mocker, route, geography_type, code):
+def test_route_peers_validates_geography(
+    mocker, geography_type, code, filename, expected
+):
     mock_read = mocker.patch(
         "openplan.api.v1.reference.geographies.read_azure_json_file",
         return_value={code: {"name": "Name", "valid_to": None}},
@@ -113,12 +60,35 @@ def test_route_peers_validates_geography(mocker, route, geography_type, code):
         url=f"/api/v1/reference/peers/{geography_type}/{code}",
         body=b"",
         params={"version": "dev"},
-        route_params={geography_type: code},
+        route_params={"geography_type": geography_type, "geography_code": code},
     )
 
-    resp = route(req)
+    resp = peers.route_peers(req)
 
     assert resp.status_code == 200
-    assert resp.get_body() == b'["peer"]'
-    mock_read.assert_called_once()
-    mock_get_peers.assert_called_once_with(geography_type, code, "dev")
+    assert resp.get_body() == expected
+    mock_read.assert_called_once_with(f"api/{filename}.json")
+    if geography_type == "icb":
+        mock_get_peers.assert_not_called()
+    else:
+        mock_get_peers.assert_called_once_with(geography_type, code, "dev")
+
+
+@pytest.mark.parametrize(
+    "geography_type, code",
+    [("invalid", "R00"), ("provider", "bad"), ("icb", "bad")],
+)
+def test_route_peers_rejects_invalid_geography(mocker, geography_type, code):
+    mock_get_peers = mocker.patch("openplan.api.v1.reference.peers._get_peers")
+    req = func.HttpRequest(
+        method="GET",
+        url=f"/api/v1/reference/peers/{geography_type}/{code}",
+        body=b"",
+        params={"version": "dev"},
+        route_params={"geography_type": geography_type, "geography_code": code},
+    )
+
+    resp = peers.route_peers(req)
+
+    assert resp.status_code == 400
+    mock_get_peers.assert_not_called()
