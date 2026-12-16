@@ -42,7 +42,7 @@ def test_get_tpma_rates_for_provider(mocker, provider, expected):
     )
 
     # act
-    actual = rates.get_tpma_rates_for_provider("v1", provider, "tpma1")
+    actual = rates.get_tpma_rates_for_geography("v1", "provider", provider, "tpma1")
 
     # assert
     mock_read_azure_parquet_file.assert_called_once_with("v1/provider/rates.parquet")
@@ -103,7 +103,7 @@ def test_get_tpma_rates_for_fyear(mocker, fyear, expected):
     )
 
     # act
-    actual = rates.get_tpma_rates_for_fyear("v1", fyear, "tpma1")
+    actual = rates.get_tpma_rates_for_fyear("v1", "provider", fyear, "tpma1")
 
     # assert
     mock_read_azure_parquet_file.assert_called_once_with("v1/provider/rates.parquet")
@@ -122,8 +122,8 @@ def test_route_tpma_rates_for_provider(mocker):
         "openplan.api.v1.tpmas.rates.tpma_path_validate",
         return_value=(tpma, "dev"),
     )
-    mock_get_tpma_rates_for_provider = mocker.patch(
-        "openplan.api.v1.tpmas.rates.get_tpma_rates_for_provider",
+    mock_get_tpma_rates_for_geography = mocker.patch(
+        "openplan.api.v1.tpmas.rates.get_tpma_rates_for_geography",
         return_value=[{"fyear": "202425", "denominator": 1, "rate": 0.1}],
     )
 
@@ -140,7 +140,9 @@ def test_route_tpma_rates_for_provider(mocker):
     # assert
     assert resp.status_code == 200
     assert resp.get_body() == b'[{"fyear": "202425", "denominator": 1, "rate": 0.1}]'
-    mock_get_tpma_rates_for_provider.assert_called_once_with("dev", provider, tpma)
+    mock_get_tpma_rates_for_geography.assert_called_once_with(
+        "dev", "provider", provider, tpma
+    )
     mock_provider_path_validate.assert_called_once_with(req)
     mock_tpma_path_validate.assert_called_once_with(req)
 
@@ -174,7 +176,9 @@ def test_route_tpma_rates_for_fyear(mocker):
     # assert
     assert resp.status_code == 200
     assert resp.get_body() == b'[{"provider": "R00", "denominator": 1, "rate": 0.1}]'
-    mock_get_tpma_rates_for_fyear.assert_called_once_with("dev", int(fyear), tpma)
+    mock_get_tpma_rates_for_fyear.assert_called_once_with(
+        "dev", "provider", int(fyear), tpma
+    )
     mock_financial_year_path_validate.assert_called_once_with(req)
     mock_tpma_path_validate.assert_called_once_with(req)
 

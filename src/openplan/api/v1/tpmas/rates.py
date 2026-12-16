@@ -51,15 +51,16 @@ class RateByFyear(_Rates):
 RatesByFyearResponse = TypeAdapter(list[RateByFyear]).json_schema()
 
 
-def get_tpma_rates_for_provider(
+def get_tpma_rates_for_geography(
     version: str,
-    provider: str,
+    geography_type: str,
+    geography_code: str,
     tpma: str,
 ) -> list[dict[str, Any]]:
-    filename = f"{version}/provider/rates.parquet"
+    filename = f"{version}/{geography_type}/rates.parquet"
     return (
         read_azure_parquet_file(filename)
-        .filter(pl.col("provider") == provider)
+        .filter(pl.col(geography_type) == geography_code)
         .filter(pl.col("tpma_code") == tpma)
         .select(
             pl.col("fyear").cast(pl.String),
@@ -73,16 +74,17 @@ def get_tpma_rates_for_provider(
 
 def get_tpma_rates_for_fyear(
     version: str,
+    geography_type: str,
     fyear: int,
     tpma: str,
 ) -> list[dict[str, Any]]:
-    filename = f"{version}/provider/rates.parquet"
+    filename = f"{version}/{geography_type}/rates.parquet"
     return (
         read_azure_parquet_file(filename)
         .filter(pl.col("fyear") == fyear)
         .filter(pl.col("tpma_code") == tpma)
         .select(
-            pl.col("provider"),
+            pl.col(geography_type),
             pl.col("denominator"),
             pl.col("std_rate").alias("rate"),
         )
@@ -123,7 +125,7 @@ def route_tpma_rates_for_provider(req: func.HttpRequest) -> func.HttpResponse:
         tpma,
     )
 
-    rates = get_tpma_rates_for_provider(version, provider, tpma)
+    rates = get_tpma_rates_for_geography(version, "provider", provider, tpma)
     return func.HttpResponse(json.dumps(rates), mimetype="application/json")
 
 
@@ -156,5 +158,5 @@ def route_tpma_rates_for_fyear(req: func.HttpRequest) -> func.HttpResponse:
         tpma,
     )
 
-    rates = get_tpma_rates_for_fyear(version, fyear_int, tpma)
+    rates = get_tpma_rates_for_fyear(version, "provider", fyear_int, tpma)
     return func.HttpResponse(json.dumps(rates), mimetype="application/json")
