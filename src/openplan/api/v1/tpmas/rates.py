@@ -5,7 +5,7 @@ from typing import Any
 import azure.functions as func
 import polars as pl
 from azure_functions_openapi import openapi
-from pydantic import BaseModel, TypeAdapter
+from pydantic import BaseModel, ConfigDict, RootModel, TypeAdapter
 
 from openplan.api.v1.data import read_azure_parquet_file
 from openplan.api.v1.handle_route_errors import handle_route_errors
@@ -18,16 +18,37 @@ bp = func.Blueprint()
 logger = logging.getLogger(__name__)
 
 
-class RateByProvider(BaseModel):
-    fyear: int
-    denominator: float
-    std_rate: float
+class _Rates(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rate: float
+    denominator: int
 
 
-class RateByFyear(BaseModel):
+class RatesByProvider(_Rates):
     provider: str
-    denominator: float
-    std_rate: float
+
+
+class RatesByICB(_Rates):
+    icb: str
+
+
+class RatesByLAD(_Rates):
+    lad23cd: str
+
+
+class RatesByGeography(RootModel[list[RatesByProvider | RatesByICB | RatesByLAD]]):
+    pass
+
+
+RatesByGeographyResponse = TypeAdapter(RatesByGeography).json_schema()
+
+
+class RateByFyear(_Rates):
+    fyear: str
+
+
+RatesByFyearResponse = TypeAdapter(list[RateByFyear]).json_schema()
 
 
 def get_tpma_rates_for_provider(
@@ -40,7 +61,11 @@ def get_tpma_rates_for_provider(
         read_azure_parquet_file(filename)
         .filter(pl.col("provider") == provider)
         .filter(pl.col("tpma_code") == tpma)
-        .select(pl.col("fyear"), pl.col("denominator"), pl.col("std_rate"))
+        .select(
+            pl.col("fyear").cast(pl.String),
+            pl.col("denominator"),
+            pl.col("std_rate").alias("rate"),
+        )
         .collect()
         .to_dicts()
     )
@@ -56,7 +81,11 @@ def get_tpma_rates_for_fyear(
         read_azure_parquet_file(filename)
         .filter(pl.col("fyear") == fyear)
         .filter(pl.col("tpma_code") == tpma)
-        .select(pl.col("provider"), pl.col("denominator"), pl.col("std_rate"))
+        .select(
+            pl.col("provider"),
+            pl.col("denominator"),
+            pl.col("std_rate").alias("rate"),
+        )
         .collect()
         .to_dicts()
     )
@@ -74,7 +103,7 @@ def get_tpma_rates_for_fyear(
             "description": "Successful response",
             "content": {
                 "application/json": {
-                    "schema": TypeAdapter(list[RateByProvider]).json_schema(),
+                    "schema": RatesByFyearResponse,
                 }
             },
         },
@@ -108,11 +137,7 @@ def route_tpma_rates_for_provider(req: func.HttpRequest) -> func.HttpResponse:
     responses={
         200: {
             "description": "Successful response",
-            "content": {
-                "application/json": {
-                    "schema": TypeAdapter(list[RateByFyear]).json_schema(),
-                }
-            },
+            "content": {"application/json": {"schema": RatesByGeographyResponse}},
         },
         400: {"description": "Invalid request parameters"},
     },
