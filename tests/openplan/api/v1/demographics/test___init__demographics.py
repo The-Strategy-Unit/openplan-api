@@ -9,7 +9,7 @@ from openplan.api.v1.demographics import (
     get_demographic_factors,
     route_demographic_factors,
 )
-from openplan.api.v1.reference.geographies import GeographyPath
+from openplan.api.v1.reference.geographies import GeographyPath, GeographyType
 
 
 @pytest.mark.parametrize(
@@ -57,8 +57,11 @@ def test_DemographicFactorsPath_invalid_years(start_year, end_year):
 @pytest.mark.parametrize(
     "geography_type,expected_file_path",
     [
-        ("provider", "dev/provider/demographics/population/202425/a/b.csv"),
-        ("local_authority", "dev/lad23cd/demographics/population/202425/a/b.csv"),
+        (GeographyType.PROVIDER, "dev/provider/demographics/population/202425/a/b.csv"),
+        (
+            GeographyType.LOCAL_AUTHORITY,
+            "dev/lad23cd/demographics/population/202425/a/b.csv",
+        ),
     ],
 )
 def test_get_demographic_factors(mocker, geography_type, expected_file_path):

@@ -91,12 +91,11 @@ def tpma_geography_fyear_path_validate(
 
 def get_tpma_rates_for_geography(
     version: str,
-    geography_type: str,
+    geography_type: GeographyType,
     geography_code: str,
     tpma: str,
 ) -> list[dict[str, Any]]:
-    if geography_type == "local_authority":
-        geography_type = "lad23cd"
+    geography_type: str = geography_type.filepath
     filename = f"{version}/{geography_type}/rates.parquet"
     return (
         read_azure_parquet_file(filename)
@@ -114,12 +113,11 @@ def get_tpma_rates_for_geography(
 
 def get_tpma_rates_for_fyear(
     version: str,
-    geography_type: str,
+    geography_type: GeographyType,
     fyear: int,
     tpma: str,
 ) -> list[dict[str, Any]]:
-    if geography_type == "local_authority":
-        geography_type = "lad23cd"
+    geography_type: str = geography_type.filepath
     filename = f"{version}/{geography_type}/rates.parquet"
     return (
         read_azure_parquet_file(filename)
@@ -172,7 +170,7 @@ def route_tpma_rates_for_geography(req: func.HttpRequest) -> func.HttpResponse:
 
     rates = get_tpma_rates_for_geography(
         version,
-        path.geography_type.value,
+        path.geography_type,
         path.geography_code,
         path.tpma,
     )
@@ -211,7 +209,7 @@ def route_tpma_rates_for_fyear(req: func.HttpRequest) -> func.HttpResponse:
 
     rates = get_tpma_rates_for_fyear(
         version,
-        path.geography_type.value,
+        path.geography_type,
         fyear,
         path.tpma,
     )

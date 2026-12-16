@@ -14,14 +14,14 @@ from openplan.api.v1.tpmas import rates
         (
             "provider",
             "R00",
-            "openplan.api.v1.reference.providers.is_valid_provider",
+            "openplan.api.v1.reference.geographies.is_valid_provider",
         ),
         (
             "local_authority",
             "E06000001",
-            "openplan.api.v1.reference.local_authorities.is_valid_local_authority",
+            "openplan.api.v1.reference.geographies.is_valid_local_authority",
         ),
-        ("icb", "R00", "openplan.api.v1.reference.icbs.is_valid_icb"),
+        ("icb", "R00", "openplan.api.v1.reference.geographies.is_valid_icb"),
     ],
 )
 def test_tpma_geography_path_validate(
@@ -87,7 +87,7 @@ def test_tpma_geography_fyear_path_validate(mocker, geography_type):
     "geography_type, geography_code, expected_data, expected_file",
     [
         (
-            "provider",
+            GeographyType.PROVIDER,
             "A",
             [
                 {"fyear": "202324", "denominator": 1, "rate": 0.1},
@@ -96,7 +96,7 @@ def test_tpma_geography_fyear_path_validate(mocker, geography_type):
             "v1/provider/rates.parquet",
         ),
         (
-            "provider",
+            GeographyType.PROVIDER,
             "B",
             [
                 {"fyear": "202324", "denominator": 3, "rate": 0.3},
@@ -105,7 +105,7 @@ def test_tpma_geography_fyear_path_validate(mocker, geography_type):
             "v1/provider/rates.parquet",
         ),
         (
-            "local_authority",
+            GeographyType.LOCAL_AUTHORITY,
             "G",
             [
                 {"fyear": "202324", "denominator": 5, "rate": 0.5},
@@ -159,7 +159,7 @@ def test_get_tpma_rates_for_geography(
     "geography_type, fyear, expected_data, expected_file",
     [
         (
-            "provider",
+            GeographyType.PROVIDER,
             202324,
             [
                 {
@@ -181,7 +181,7 @@ def test_get_tpma_rates_for_geography(
             "v1/provider/rates.parquet",
         ),
         (
-            "provider",
+            GeographyType.PROVIDER,
             202425,
             [
                 {
@@ -203,7 +203,7 @@ def test_get_tpma_rates_for_geography(
             "v1/provider/rates.parquet",
         ),
         (
-            "local_authority",
+            GeographyType.LOCAL_AUTHORITY,
             202425,
             [
                 {

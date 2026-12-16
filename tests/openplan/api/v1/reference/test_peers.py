@@ -90,3 +90,35 @@ def test_route_peers_local_authority(mocker):
     assert resp.get_body() == b'["b", "c", "d"]'
     mock_get_peers.assert_called_once_with("local_authority", "a", "dev")
     mock_local_authority_validate.assert_called_once_with(req)
+
+
+@pytest.mark.parametrize(
+    "route, geography_type, code",
+    [
+        (peers.route_peers_provider, "provider", "R00"),
+        (peers.route_peers_local_authority, "local_authority", "E06000000"),
+    ],
+)
+def test_route_peers_validates_geography(mocker, route, geography_type, code):
+    mock_read = mocker.patch(
+        "openplan.api.v1.reference.geographies.read_azure_json_file",
+        return_value={code: {"name": "Name", "valid_to": None}},
+    )
+    mock_get_peers = mocker.patch(
+        "openplan.api.v1.reference.peers._get_peers",
+        return_value=["peer"],
+    )
+    req = func.HttpRequest(
+        method="GET",
+        url=f"/api/v1/reference/peers/{geography_type}/{code}",
+        body=b"",
+        params={"version": "dev"},
+        route_params={geography_type: code},
+    )
+
+    resp = route(req)
+
+    assert resp.status_code == 200
+    assert resp.get_body() == b'["peer"]'
+    mock_read.assert_called_once()
+    mock_get_peers.assert_called_once_with(geography_type, code, "dev")

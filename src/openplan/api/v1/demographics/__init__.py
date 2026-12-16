@@ -51,16 +51,13 @@ def get_demographic_factors(
     version: str,
     demog_type: str,
     fyear: int,
-    geography_type: str,
+    geography_type: GeographyType,
     geography_code: str,
     variant: str,
     start_year: int,
     end_year: int,
 ) -> dict[str, dict[int, dict[int, float]]]:
-    if geography_type == "local_authority":
-        geography_type = "lad23cd"
-
-    filename = f"{version}/{geography_type}/demographics/{demog_type}/{fyear}/{geography_code}/{variant}.csv"
+    filename = f"{version}/{geography_type.filepath}/demographics/{demog_type}/{fyear}/{geography_code}/{variant}.csv"
 
     df = (
         read_azure_csv_file(filename)

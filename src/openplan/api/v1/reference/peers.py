@@ -8,11 +8,12 @@ from packaging.version import Version
 from openplan.api.v1.data import read_azure_json_file
 from openplan.api.v1.handle_route_errors import handle_route_errors
 from openplan.api.v1.models.version import VersionQuery
-from openplan.api.v1.reference.local_authorities import (
+from openplan.api.v1.reference.geographies import (
     LocalAuthorityPath,
+    ProviderPath,
     local_authority_path_validate,
+    provider_path_validate,
 )
-from openplan.api.v1.reference.providers import ProviderPath, provider_path_validate
 
 bp = func.Blueprint()
 logger = logging.getLogger(__name__)
