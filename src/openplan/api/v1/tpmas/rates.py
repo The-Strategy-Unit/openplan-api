@@ -9,10 +9,10 @@ from pydantic import BaseModel, ConfigDict, RootModel, TypeAdapter
 
 from openplan.api.v1.data import read_azure_parquet_file
 from openplan.api.v1.handle_route_errors import handle_route_errors
-from openplan.api.v1.models.fyear import FinancialYearPath, financial_year_path_validate
-from openplan.api.v1.models.version import VersionQuery
-from openplan.api.v1.reference.providers import ProviderPath, provider_path_validate
-from openplan.api.v1.tpmas import tpma_path_validate
+from openplan.api.v1.models.fyear import FinancialYearPath
+from openplan.api.v1.models.version import VersionQuery, version_query_validate
+from openplan.api.v1.reference.geographies import GeographyPath, GeographyType
+from openplan.api.v1.tpmas import TPMAPath
 
 bp = func.Blueprint()
 logger = logging.getLogger(__name__)
@@ -51,12 +51,52 @@ class RateByFyear(_Rates):
 RatesByFyearResponse = TypeAdapter(list[RateByFyear]).json_schema()
 
 
+class TPMAGeographyPath(GeographyPath, TPMAPath):
+    pass
+
+
+class TPMAFyearPath(FinancialYearPath, TPMAPath):
+    geography_type: GeographyType
+
+
+def tpma_geography_path_validate(
+    req: func.HttpRequest,
+) -> tuple[TPMAGeographyPath, str]:
+    version = version_query_validate(req)
+    path = TPMAGeographyPath.model_validate(
+        {
+            "geography_type": req.route_params.get("geography_type"),
+            "geography_code": req.route_params.get("geography_code"),
+            "tpma": req.route_params.get("tpma"),
+        },
+        context=version,
+    )
+    return path, version
+
+
+def tpma_geography_fyear_path_validate(
+    req: func.HttpRequest,
+) -> tuple[TPMAFyearPath, str]:
+    version = version_query_validate(req)
+    path = TPMAFyearPath.model_validate(
+        {
+            "geography_type": req.route_params.get("geography_type"),
+            "fyear": req.route_params.get("fyear"),
+            "tpma": req.route_params.get("tpma"),
+        },
+        context=version,
+    )
+    return path, version
+
+
 def get_tpma_rates_for_geography(
     version: str,
     geography_type: str,
     geography_code: str,
     tpma: str,
 ) -> list[dict[str, Any]]:
+    if geography_type == "local_authority":
+        geography_type = "lad23cd"
     filename = f"{version}/{geography_type}/rates.parquet"
     return (
         read_azure_parquet_file(filename)
@@ -78,6 +118,8 @@ def get_tpma_rates_for_fyear(
     fyear: int,
     tpma: str,
 ) -> list[dict[str, Any]]:
+    if geography_type == "local_authority":
+        geography_type = "lad23cd"
     filename = f"{version}/{geography_type}/rates.parquet"
     return (
         read_azure_parquet_file(filename)
@@ -93,12 +135,15 @@ def get_tpma_rates_for_fyear(
     )
 
 
-@bp.route(route="v1/tpmas/rates/provider/provider={provider}/{tpma}", methods=["GET"])
+@bp.route(
+    route="v1/tpmas/rates/{geography_type}/by_geography/{geography_code}/{tpma}",
+    methods=["GET"],
+)
 @openapi(
-    summary="Get TPMA rates for a provider",
-    description="Returns rates for the specified provider and TPMA.",
+    summary="Get TPMA rates for a geography",
+    description="Returns rates for the specified geography and TPMA.",
     tags=["TPMA Rates"],
-    path=ProviderPath,
+    path=TPMAGeographyPath,
     querystring=VersionQuery,
     responses={
         200: {
@@ -113,28 +158,35 @@ def get_tpma_rates_for_fyear(
     },
 )
 @handle_route_errors
-def route_tpma_rates_for_provider(req: func.HttpRequest) -> func.HttpResponse:
-    provider, version = provider_path_validate(req)
-
-    tpma = tpma_path_validate(req)[0]
+def route_tpma_rates_for_geography(req: func.HttpRequest) -> func.HttpResponse:
+    path, version = tpma_geography_path_validate(req)
 
     logger.info(
-        "Request for rates by provider: version=%s, provider=%s, tpma=%s",
+        "Request for rates by geography: version=%s, geography_type=%s, "
+        "geography_code=%s, tpma=%s",
         version,
-        provider,
-        tpma,
+        path.geography_type,
+        path.geography_code,
+        path.tpma,
     )
 
-    rates = get_tpma_rates_for_geography(version, "provider", provider, tpma)
+    rates = get_tpma_rates_for_geography(
+        version,
+        path.geography_type.value,
+        path.geography_code,
+        path.tpma,
+    )
     return func.HttpResponse(json.dumps(rates), mimetype="application/json")
 
 
-@bp.route(route="v1/tpmas/rates/provider/fyear={fyear}/{tpma}", methods=["GET"])
+@bp.route(
+    route="v1/tpmas/rates/{geography_type}/by_fyear/{fyear}/{tpma}", methods=["GET"]
+)
 @openapi(
     summary="Get TPMA rates for a financial year",
     description="Returns rates for the specified financial year and TPMA.",
     tags=["TPMA Rates"],
-    path=FinancialYearPath,
+    path=TPMAFyearPath,
     querystring=VersionQuery,
     responses={
         200: {
@@ -146,17 +198,21 @@ def route_tpma_rates_for_provider(req: func.HttpRequest) -> func.HttpResponse:
 )
 @handle_route_errors
 def route_tpma_rates_for_fyear(req: func.HttpRequest) -> func.HttpResponse:
-    fyear = financial_year_path_validate(req)
-    tpma, version = tpma_path_validate(req)
-
-    fyear_int = int(fyear)
+    path, version = tpma_geography_fyear_path_validate(req)
+    fyear = int(path.fyear)
 
     logger.info(
-        "Request for rates by fyear: version=%s, fyear=%s, tpma=%s",
+        "Request for rates by fyear: version=%s, geography_type=%s, fyear=%s, tpma=%s",
         version,
-        fyear_int,
-        tpma,
+        path.geography_type,
+        fyear,
+        path.tpma,
     )
 
-    rates = get_tpma_rates_for_fyear(version, "provider", fyear_int, tpma)
+    rates = get_tpma_rates_for_fyear(
+        version,
+        path.geography_type.value,
+        fyear,
+        path.tpma,
+    )
     return func.HttpResponse(json.dumps(rates), mimetype="application/json")
