@@ -27,12 +27,7 @@ def get_geographies(
     geography_type: GeographyType,
     version: Version | str | None = None,
 ) -> dict[str, str]:
-    filename = {
-        GeographyType.PROVIDER: "providers",
-        GeographyType.LOCAL_AUTHORITY: "local_authorities",
-        GeographyType.ICB: "icbs",
-    }[geography_type]
-    geographies = read_azure_json_file(f"api/{filename}.json")
+    geographies = read_azure_json_file(f"api/{geography_type.value}.json")
 
     if version is None or version == "dev":
 

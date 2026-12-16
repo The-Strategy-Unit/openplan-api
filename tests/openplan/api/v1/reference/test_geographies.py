@@ -85,9 +85,9 @@ def test_geography_path_validate(mocker, geography_type, geography_code, validat
 @pytest.mark.parametrize(
     "geography_type, filename",
     [
-        (GeographyType.PROVIDER, "providers"),
-        (GeographyType.ICB, "icbs"),
-        (GeographyType.LOCAL_AUTHORITY, "local_authorities"),
+        (GeographyType.PROVIDER, "provider"),
+        (GeographyType.ICB, "icb"),
+        (GeographyType.LOCAL_AUTHORITY, "local_authority"),
     ],
 )
 @pytest.mark.parametrize(

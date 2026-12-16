@@ -39,9 +39,9 @@ def test__get_peers(mocker, version, expected, mock_peers):
 @pytest.mark.parametrize(
     "geography_type, code, filename, expected",
     [
-        ("provider", "R00", "providers", b'["peer"]'),
-        ("local_authority", "E06000000", "local_authorities", b'["peer"]'),
-        ("icb", "R00", "icbs", b"[]"),
+        ("provider", "R00", "provider", b'["peer"]'),
+        ("local_authority", "E06000000", "local_authority", b'["peer"]'),
+        ("icb", "R00", "icb", b"[]"),
     ],
 )
 def test_route_peers_validates_geography(
