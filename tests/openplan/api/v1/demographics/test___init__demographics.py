@@ -104,7 +104,7 @@ def test_route_demographic_factors(mocker):
         method="GET",
         url="",
         body=b"",
-        params={},
+        params={"version": "v1.0"},
         route_params={
             "geography_type": "provider",
             "geography_code": "R00",
@@ -136,5 +136,6 @@ def test_route_demographic_factors(mocker):
         {
             "geography_type": "provider",
             "geography_code": "R00",
-        }
+        },
+        context="v1.0",
     )

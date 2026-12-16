@@ -116,7 +116,8 @@ def route_demographic_factors(req: func.HttpRequest) -> func.HttpResponse:
         {
             "geography_type": route_params.geography_type,
             "geography_code": route_params.geography_code,
-        }
+        },
+        context=version,
     )
 
     start_year = route_params.start_year
