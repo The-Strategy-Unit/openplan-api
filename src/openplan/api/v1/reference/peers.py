@@ -52,7 +52,11 @@ def _get_peers(
     responses={
         200: {
             "description": "Successful response",
-            "content": {"application/json": {"schema": {"type": "string"}}},
+            "content": {
+                "application/json": {
+                    "schema": {"type": "array", "items": {"type": "string"}}
+                }
+            },
         },
         400: {"description": "Invalid request parameters"},
     },

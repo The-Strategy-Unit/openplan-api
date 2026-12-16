@@ -1,3 +1,4 @@
+import json
 from unittest.mock import Mock
 
 import azure.functions as func
@@ -139,3 +140,28 @@ def test_route_demographic_factors(mocker):
         },
         context="v1.0",
     )
+
+
+@pytest.mark.parametrize("geography_code", ["x", "R00"])
+def test_route_demographic_factors_invalid_geography_code(mocker, geography_code):
+    mocker.patch(
+        "openplan.api.v1.reference.geographies.is_valid_provider", return_value=False
+    )
+    req = func.HttpRequest(
+        method="GET",
+        url="",
+        body=b"",
+        params={"version": "v1.0"},
+        route_params={
+            "geography_type": "provider",
+            "geography_code": geography_code,
+            "start_year": "2024",
+            "end_year": "2047",
+            "variant": "migration_category",
+        },
+    )
+
+    resp = route_demographic_factors(req)
+
+    assert resp.status_code == 400
+    assert json.loads(resp.get_body())["details"][0]["field"] == "geography_code"

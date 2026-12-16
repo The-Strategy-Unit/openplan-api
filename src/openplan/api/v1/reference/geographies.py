@@ -12,7 +12,7 @@ from pydantic import (
     Field,
     TypeAdapter,
     ValidationInfo,
-    model_validator,
+    field_validator,
 )
 
 from openplan.api.v1.data import read_azure_json_file
@@ -193,20 +193,20 @@ class GeographyPath(GeographyTypePath):
     geography_type: GeographyType
     geography_code: str
 
-    @model_validator(mode="after")
-    def validate_geography_code(self, info: ValidationInfo):
+    @field_validator("geography_code")
+    @classmethod
+    def validate_geography_code(cls, value: str, info: ValidationInfo) -> str:
+        geography_type = info.data.get("geography_type")
+        if geography_type is None:
+            return value
+
         code_type = {
             GeographyType.PROVIDER: ProviderCode,
             GeographyType.LOCAL_AUTHORITY: LocalAuthorityCode,
             GeographyType.ICB: IcbCode,
-        }[self.geography_type]
+        }[geography_type]
 
-        self.geography_code = TypeAdapter(code_type).validate_python(
-            self.geography_code,
-            context=info.context,
-        )
-
-        return self
+        return TypeAdapter(code_type).validate_python(value, context=info.context)
 
 
 def geography_type_path_validate(req: func.HttpRequest) -> tuple[GeographyType, str]:

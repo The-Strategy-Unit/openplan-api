@@ -35,7 +35,7 @@ from openplan.api.v1.reference.geographies import (
 def test_GeographyPath_invalid_code(geography_type, geography_code, validator):
     with (
         patch(validator, return_value=False),
-        pytest.raises(ValueError),
+        pytest.raises(ValidationError) as exc_info,
     ):
         GeographyPath.model_validate(
             {
@@ -44,6 +44,17 @@ def test_GeographyPath_invalid_code(geography_type, geography_code, validator):
             },
             context="dev",
         )
+
+    assert exc_info.value.errors()[0]["loc"] == ("geography_code",)
+
+
+def test_GeographyPath_invalid_type():
+    with pytest.raises(ValidationError) as exc_info:
+        GeographyPath.model_validate(
+            {"geography_type": "invalid", "geography_code": "R00"}
+        )
+
+    assert [error["loc"] for error in exc_info.value.errors()] == [("geography_type",)]
 
 
 @pytest.mark.parametrize(
