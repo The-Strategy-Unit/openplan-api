@@ -13,10 +13,6 @@ on:
         type: environment
         required: true
         default: development
-      function_app_name:
-        description: Azure Function App name
-        type: string
-        required: true
 
 jobs:
   deploy:
@@ -57,7 +53,5 @@ jobs:
           sudo apt-get install -y azure-functions-core-tools-4
 
       - name: Deploy Azure Function
-        env:
-          FUNCTION_APP_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.function_app_name || vars.AZURE_FUNCTION_APP_NAME }}
         run: |
-          func azure functionapp publish "$FUNCTION_APP_NAME" --python
+          func azure functionapp publish ${{ vars.AZURE_FUNCTION_APP_NAME }} --python
