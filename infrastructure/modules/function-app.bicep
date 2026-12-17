@@ -15,6 +15,9 @@ param identityId string
 @description('Client ID of the user-assigned managed identity.')
 param identityClientId string
 
+@description('Principal ID of the user-assigned managed identity.')
+param identityPrincipalId string
+
 @description('Name of the Function host storage account.')
 param hostStorageName string
 
@@ -111,6 +114,21 @@ resource functionApp 'Microsoft.Web/sites@2025-03-01' = {
         instanceMemoryMB: instanceMemoryMB
       }
     }
+  }
+}
+
+var websiteContributorRole = subscriptionResourceId(
+  'Microsoft.Authorization/roleDefinitions',
+  'de139f84-1756-47ae-9be6-808fbbe84772'
+)
+
+resource deploymentRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(functionApp.id, identityId, websiteContributorRole)
+  scope: functionApp
+  properties: {
+    roleDefinitionId: websiteContributorRole
+    principalId: identityPrincipalId
+    principalType: 'ServicePrincipal'
   }
 }
 

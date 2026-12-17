@@ -12,6 +12,10 @@ param location string = resourceGroup().location
 @description('Client ID of the existing Entra app registration used by Easy Auth.')
 param entraClientId string
 
+@description('GitHub Actions environment name used for deployment federation.')
+@allowed(['development', 'production'])
+param githubEnvironment string
+
 @description('Maximum number of Flex Consumption instances.')
 @minValue(1)
 param maximumInstanceCount int = 100
@@ -41,6 +45,7 @@ module identity 'modules/identity.bicep' = {
   params: {
     name: identityName
     location: location
+    githubEnvironment: githubEnvironment
   }
 }
 
@@ -72,6 +77,7 @@ module functionApp 'modules/function-app.bicep' = {
 
     identityId: identity.outputs.id
     identityClientId: identity.outputs.clientId
+    identityPrincipalId: identity.outputs.principalId
 
     hostStorageName: hostStorage.outputs.name
     deploymentContainerName: hostStorage.outputs.containerName
@@ -98,5 +104,6 @@ module functionAuthentication 'modules/function-authentication.bicep' = {
 output functionAppName string = functionAppName
 output functionAppUrl string = functionApp.outputs.url
 output userAssignedIdentityPrincipalId string = identity.outputs.principalId
+output userAssignedIdentityClientId string = identity.outputs.clientId
 output hostStorageAccountName string = hostStorage.outputs.name
 output applicationInsightsName string = monitoring.outputs.insightsName

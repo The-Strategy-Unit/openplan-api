@@ -43,6 +43,11 @@ fi
 
 resourceGroup="openplan-api-$ENVIRONMENT"
 applicationName="su-nhp-${ENVIRONMENT}"
+if [[ "$ENVIRONMENT" == "prod" ]]; then
+    githubEnvironment="production"
+else
+    githubEnvironment="development"
+fi
 
 # create the resources ---------------------------------------------------------
 echo "Creating resource group $resourceGroup"
@@ -68,7 +73,11 @@ mainOutputs=$(az deployment group create \
   --template-file "infrastructure/main.bicep" \
   --output json \
   --parameters \
-    entraClientId="$entraClientId")
+    entraClientId="$entraClientId" \
+    githubEnvironment="$githubEnvironment")
+
+identityClientId=$(jq -r '.properties.outputs.userAssignedIdentityClientId.value' <<< "$mainOutputs")
+echo "Set the $githubEnvironment GitHub environment's AZURE_CLIENT_ID to: $identityClientId"
 
 # grant data access to the storage account -------------------------------------
 echo "Granting data access to the storage account $storageAccountName"

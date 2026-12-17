@@ -13,14 +13,10 @@ on:
         type: environment
         required: true
         default: development
-      function_app_name:
-        description: Azure Function App name
-        type: string
-        required: true
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # not latest - azure functions core tools compatibility
 
     concurrency:
       group: deploy-${{ github.event_name == 'workflow_dispatch' && inputs.environment || (startsWith(github.ref, 'refs/tags/v') && 'production' || 'development') }}
@@ -50,13 +46,12 @@ jobs:
 
       - name: Install Azure Functions Core Tools
         run: |
-          curl https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/microsoft.gpg > /dev/null
-          sudo sh -c 'echo "deb [arch=amd64] https://packages.microsoft.com/repos/microsoft-ubuntu-$(lsb_release -cs)-prod $(lsb_release -cs) main" > /etc/apt/sources.list.d/dotnetdev.list'
+          curl https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > microsoft.gpg
+          sudo mv microsoft.gpg /etc/apt/trusted.gpg.d/microsoft.gpg
+          sudo sh -c 'echo "deb [arch=amd64] https://packages.microsoft.com/repos/microsoft-ubuntu-$(lsb_release -cs 2>/dev/null)-prod $(lsb_release -cs 2>/dev/null) main" > /etc/apt/sources.list.d/dotnetdev.list'
           sudo apt-get update
           sudo apt-get install -y azure-functions-core-tools-4
 
       - name: Deploy Azure Function
-        env:
-          FUNCTION_APP_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.function_app_name || vars.AZURE_FUNCTION_APP_NAME }}
         run: |
-          func azure functionapp publish "$FUNCTION_APP_NAME" --python
+          func azure functionapp publish ${{ vars.AZURE_FUNCTION_APP_NAME }} --python
