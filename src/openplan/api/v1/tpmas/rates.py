@@ -22,7 +22,7 @@ class _Rates(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     rate: float
-    denominator: int
+    denominator: float
 
 
 class RatesByProvider(_Rates):
