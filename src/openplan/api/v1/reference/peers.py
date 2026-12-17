@@ -8,11 +8,11 @@ from packaging.version import Version
 from openplan.api.v1.data import read_azure_json_file
 from openplan.api.v1.handle_route_errors import handle_route_errors
 from openplan.api.v1.models.version import VersionQuery
-from openplan.api.v1.reference.local_authorities import (
-    LocalAuthorityPath,
-    local_authority_path_validate,
+from openplan.api.v1.reference.geographies import (
+    GeographyPath,
+    GeographyType,
+    geography_path_validate,
 )
-from openplan.api.v1.reference.providers import ProviderPath, provider_path_validate
 
 bp = func.Blueprint()
 logger = logging.getLogger(__name__)
@@ -42,45 +42,19 @@ def _get_peers(
     return max(matching_peers, key=lambda x: x[0])[1]
 
 
-@bp.route("v1/reference/peers/provider/{provider}", methods=["GET"])
+@bp.route("v1/reference/peers/{geography_type}/{geography_code}", methods=["GET"])
 @openapi(
-    summary="List peer organisations for a provider",
-    description="Returns the peer organisations available for the requested provider and version.",
+    summary="List peer organisations for a geography",
+    description="Returns the peer organisations available for the requested geography and version.",
     tags=["Reference"],
-    path=ProviderPath,
-    querystring=VersionQuery,
-    responses={
-        200: {
-            "description": "Successful response",
-            "content": {"application/json": {"schema": {"type": "string"}}},
-        },
-        400: {"description": "Invalid request parameters"},
-    },
-)
-@handle_route_errors
-def route_peers_provider(req: func.HttpRequest) -> func.HttpResponse:
-    provider, version = provider_path_validate(req)
-
-    peers = _get_peers("provider", provider, version)
-    return func.HttpResponse(json.dumps(peers), mimetype="application/json")
-
-
-@bp.route("v1/reference/peers/local_authority/{local_authority}", methods=["GET"])
-@openapi(
-    summary="List peer organisations for a local authority",
-    description="Returns the peer organisations available for the requested local authority and version.",
-    tags=["Reference"],
-    path=LocalAuthorityPath,
+    path=GeographyPath,
     querystring=VersionQuery,
     responses={
         200: {
             "description": "Successful response",
             "content": {
                 "application/json": {
-                    "schema": {
-                        "type": "array",
-                        "items": {"type": "string"},
-                    }
+                    "schema": {"type": "array", "items": {"type": "string"}}
                 }
             },
         },
@@ -88,8 +62,11 @@ def route_peers_provider(req: func.HttpRequest) -> func.HttpResponse:
     },
 )
 @handle_route_errors
-def route_peers_local_authority(req: func.HttpRequest) -> func.HttpResponse:
-    local_authority, version = local_authority_path_validate(req)
+def route_peers(req: func.HttpRequest) -> func.HttpResponse:
+    geography_type, geography_code, version = geography_path_validate(req)
 
-    peers = _get_peers("local_authority", local_authority, version)
+    if geography_type == GeographyType.ICB:
+        peers = []
+    else:
+        peers = _get_peers(geography_type, geography_code, version)
     return func.HttpResponse(json.dumps(peers), mimetype="application/json")

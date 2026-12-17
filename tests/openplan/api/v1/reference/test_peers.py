@@ -36,57 +36,59 @@ def test__get_peers(mocker, version, expected, mock_peers):
     mock_read_azure_json_file.assert_called_once_with("api/peers.json")
 
 
-def test_route_peers_provider(mocker):
-    # arrange
+@pytest.mark.parametrize(
+    "geography_type, code, filename, expected",
+    [
+        ("provider", "R00", "provider", b'["peer"]'),
+        ("local_authority", "E06000000", "local_authority", b'["peer"]'),
+        ("icb", "R00", "icb", b"[]"),
+    ],
+)
+def test_route_peers_validates_geography(
+    mocker, geography_type, code, filename, expected
+):
+    mock_read = mocker.patch(
+        "openplan.api.v1.reference.geographies.read_azure_json_file",
+        return_value={code: {"name": "Name", "valid_to": None}},
+    )
     mock_get_peers = mocker.patch(
         "openplan.api.v1.reference.peers._get_peers",
-        return_value=["b", "c", "d"],
+        return_value=["peer"],
     )
-    mock_provider_validate = mocker.patch(
-        "openplan.api.v1.reference.peers.provider_path_validate",
-        return_value=("a", "dev"),
-    )
-
     req = func.HttpRequest(
         method="GET",
-        url="/api/v1/reference/peers/a",
+        url=f"/api/v1/reference/peers/{geography_type}/{code}",
         body=b"",
         params={"version": "dev"},
+        route_params={"geography_type": geography_type, "geography_code": code},
     )
 
-    # act
-    resp = peers.route_peers_provider(req)
+    resp = peers.route_peers(req)
 
-    # assert
     assert resp.status_code == 200
-    assert resp.get_body() == b'["b", "c", "d"]'
-    mock_get_peers.assert_called_once_with("provider", "a", "dev")
-    mock_provider_validate.assert_called_once_with(req)
+    assert resp.get_body() == expected
+    mock_read.assert_called_once_with(f"api/{filename}.json")
+    if geography_type == "icb":
+        mock_get_peers.assert_not_called()
+    else:
+        mock_get_peers.assert_called_once_with(geography_type, code, "dev")
 
 
-def test_route_peers_local_authority(mocker):
-    # arrange
-    mock_get_peers = mocker.patch(
-        "openplan.api.v1.reference.peers._get_peers",
-        return_value=["b", "c", "d"],
-    )
-    mock_local_authority_validate = mocker.patch(
-        "openplan.api.v1.reference.peers.local_authority_path_validate",
-        return_value=("a", "dev"),
-    )
-
+@pytest.mark.parametrize(
+    "geography_type, code",
+    [("invalid", "R00"), ("provider", "bad"), ("icb", "bad")],
+)
+def test_route_peers_rejects_invalid_geography(mocker, geography_type, code):
+    mock_get_peers = mocker.patch("openplan.api.v1.reference.peers._get_peers")
     req = func.HttpRequest(
         method="GET",
-        url="/api/v1/reference/peers/local_authority/a",
+        url=f"/api/v1/reference/peers/{geography_type}/{code}",
         body=b"",
         params={"version": "dev"},
+        route_params={"geography_type": geography_type, "geography_code": code},
     )
 
-    # act
-    resp = peers.route_peers_local_authority(req)
+    resp = peers.route_peers(req)
 
-    # assert
-    assert resp.status_code == 200
-    assert resp.get_body() == b'["b", "c", "d"]'
-    mock_get_peers.assert_called_once_with("local_authority", "a", "dev")
-    mock_local_authority_validate.assert_called_once_with(req)
+    assert resp.status_code == 400
+    mock_get_peers.assert_not_called()
