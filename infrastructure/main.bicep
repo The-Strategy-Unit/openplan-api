@@ -12,6 +12,10 @@ param location string = resourceGroup().location
 @description('Client ID of the existing Entra app registration used by Easy Auth.')
 param entraClientId string
 
+@description('GitHub Actions environment name used for deployment federation.')
+@allowed(['development', 'production'])
+param githubEnvironment string
+
 @description('Maximum number of Flex Consumption instances.')
 @minValue(1)
 param maximumInstanceCount int = 100
@@ -31,17 +35,31 @@ var cleanBase = toLower(replace(replace(nameBase, '-', ''), '_', ''))
 var hostStorageName = '${take(cleanBase, 11)}${storageSuffix}'
 
 var identityName = '${nameBase}-identity'
+var deploymentIdentityName = '${nameBase}-deploy-identity'
 var planName = '${nameBase}-plan'
 var workspaceName = '${nameBase}-logs'
 var insightsName = '${nameBase}-insights'
 var deploymentContainerName = 'function-deployments'
 
-module identity 'modules/identity.bicep' = {
-  name: 'identity'
+module appIdentity 'modules/app-identity.bicep' = {
+  name: 'app-identity'
   params: {
     name: identityName
     location: location
   }
+}
+
+module deploymentIdentity 'modules/deployment-identity.bicep' = {
+  name: 'deployment-identity'
+  params: {
+    name: deploymentIdentityName
+    location: location
+    githubEnvironment: githubEnvironment
+    functionAppName: functionAppName
+  }
+  dependsOn: [
+    functionApp
+  ]
 }
 
 module hostStorage 'modules/host-storage.bicep' = {
@@ -50,7 +68,7 @@ module hostStorage 'modules/host-storage.bicep' = {
     name: hostStorageName
     location: location
     deploymentContainerName: deploymentContainerName
-    identityPrincipalId: identity.outputs.principalId
+    identityPrincipalId: appIdentity.outputs.principalId
   }
 }
 
@@ -70,8 +88,8 @@ module functionApp 'modules/function-app.bicep' = {
     planName: planName
     location: location
 
-    identityId: identity.outputs.id
-    identityClientId: identity.outputs.clientId
+    identityId: appIdentity.outputs.id
+    identityClientId: appIdentity.outputs.clientId
 
     hostStorageName: hostStorage.outputs.name
     deploymentContainerName: hostStorage.outputs.containerName
@@ -97,6 +115,8 @@ module functionAuthentication 'modules/function-authentication.bicep' = {
 
 output functionAppName string = functionAppName
 output functionAppUrl string = functionApp.outputs.url
-output userAssignedIdentityPrincipalId string = identity.outputs.principalId
+output userAssignedIdentityPrincipalId string = appIdentity.outputs.principalId
+output userAssignedIdentityClientId string = appIdentity.outputs.clientId
+output deploymentIdentityClientId string = deploymentIdentity.outputs.clientId
 output hostStorageAccountName string = hostStorage.outputs.name
 output applicationInsightsName string = monitoring.outputs.insightsName
