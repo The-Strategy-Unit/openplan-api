@@ -76,8 +76,8 @@ mainOutputs=$(az deployment group create \
     entraClientId="$entraClientId" \
     githubEnvironment="$githubEnvironment")
 
-identityClientId=$(jq -r '.properties.outputs.userAssignedIdentityClientId.value' <<< "$mainOutputs")
-echo "Set the $githubEnvironment GitHub environment's AZURE_CLIENT_ID to: $identityClientId"
+deploymentClientId=$(jq -r '.properties.outputs.deploymentIdentityClientId.value' <<< "$mainOutputs")
+echo "Set the $githubEnvironment GitHub environment's AZURE_CLIENT_ID to: $deploymentClientId"
 
 # grant data access to the storage account -------------------------------------
 echo "Granting data access to the storage account $storageAccountName"
