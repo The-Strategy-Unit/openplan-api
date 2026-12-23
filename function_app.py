@@ -4,11 +4,8 @@ import azure.functions as func
 from azure_functions_openapi import get_openapi_json, render_swagger_ui
 
 from openplan.api.v1 import demographics, tpmas
-from openplan.api.v1.reference import (
-    geographies,
-    peers,
-)
-from openplan.api.v1.tpmas import rates
+from openplan.api.v1.reference import geographies, peers
+from openplan.api.v1.tpmas import diagnoses, procedures, rates
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 logger = logging.getLogger(__name__)
@@ -34,3 +31,5 @@ app.register_blueprint(peers.bp)
 app.register_blueprint(rates.bp)
 app.register_blueprint(demographics.bp)
 app.register_blueprint(tpmas.bp)
+app.register_blueprint(diagnoses.bp)
+app.register_blueprint(procedures.bp)
