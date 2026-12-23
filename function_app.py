@@ -4,7 +4,12 @@ import azure.functions as func
 from azure_functions_openapi import get_openapi_json, render_swagger_ui
 
 from openplan.api.v1 import demographics, tpmas
-from openplan.api.v1.reference import geographies, peers
+from openplan.api.v1.reference import (
+    diagnosis_codes,
+    geographies,
+    peers,
+    procedure_codes,
+)
 from openplan.api.v1.tpmas import diagnoses, procedures, rates
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
@@ -28,8 +33,13 @@ def swagger_ui(req: func.HttpRequest) -> func.HttpResponse:
 
 app.register_blueprint(geographies.bp)
 app.register_blueprint(peers.bp)
-app.register_blueprint(rates.bp)
+app.register_blueprint(diagnosis_codes.bp)
+app.register_blueprint(procedure_codes.bp)
+
 app.register_blueprint(demographics.bp)
+
 app.register_blueprint(tpmas.bp)
+
+app.register_blueprint(rates.bp)
 app.register_blueprint(diagnoses.bp)
 app.register_blueprint(procedures.bp)
