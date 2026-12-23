@@ -102,20 +102,29 @@ def test_get_records_filters_sorts_and_selects(
     # arrange
     data = pl.DataFrame(
         {
-            "provider": ["A", "A", "B", "A", "A"],
-            "lad23cd": ["E", "E", "F", "E", "E"],
-            "icb": ["I", "I", "J", "I", "I"],
-            "tpma_code": ["tpma1", "tpma1", "tpma1", "tpma2", "tpma1"],
-            "fyear": [202425, 202425, 202425, 202425, 202324],
-            "diagnosis": [101, 102, 103, 104, 105],
-            "n": [1, 2, 3, 4, 5],
-            "total": [10, 10, 10, 10, 10],
-            "pcnt": [0.1, 0.2, 0.9, 0.8, 0.7],
-            "other_column": [1, 2, 3, 4, 5],
+            "provider": ["A", "A", "B", "A", "A", "A"],
+            "lad23cd": ["E", "E", "F", "E", "E", "E"],
+            "icb": ["I", "I", "J", "I", "I", "I"],
+            "tpma_code": ["tpma1", "tpma1", "tpma1", "tpma2", "tpma1", "tpma1"],
+            "fyear": [202425, 202425, 202425, 202425, 202324, 202425],
+            "diagnosis": ["A01", "A02", "A03", "A04", "A05", "A06"],
+            "n": [1, 2, 3, 4, 5, 6],
+            "total": [10, 10, 10, 10, 10, 10],
+            "pcnt": [0.1, 0.2, 0.9, 0.8, 0.7, 0.6],
+            "other_column": [1, 2, 3, 4, 5, 6],
         }
     ).lazy()
     read_parquet = mocker.patch.object(
         diagnoses, "read_azure_parquet_file", return_value=data
+    )
+    reference = pl.DataFrame(
+        {
+            "diagnosis_code": ["A01", "A02", "A03", "A04", "A05"],
+            "diagnosis_description": ["First", "Second", "Third", "Fourth", "Fifth"],
+        }
+    ).lazy()
+    read_csv = mocker.patch.object(
+        diagnoses, "read_azure_csv_file", return_value=reference
     )
 
     # act
@@ -125,10 +134,23 @@ def test_get_records_filters_sorts_and_selects(
 
     # assert
     assert actual == [
-        {"diagnosis": "102", "n": 2, "total": 10, "pcnt": 0.2},
-        {"diagnosis": "101", "n": 1, "total": 10, "pcnt": 0.1},
+        {
+            "diagnosis_code": "A02",
+            "diagnosis_description": "Second",
+            "n": 2,
+            "total": 10,
+            "pcnt": 0.2,
+        },
+        {
+            "diagnosis_code": "A01",
+            "diagnosis_description": "First",
+            "n": 1,
+            "total": 10,
+            "pcnt": 0.1,
+        },
     ]
     read_parquet.assert_called_once_with(f"v1/{filepath}/diagnoses.parquet")
+    read_csv.assert_called_once_with("api/diagnoses.csv")
 
 
 def test_get_records_no_matches(mocker):
@@ -138,13 +160,20 @@ def test_get_records_no_matches(mocker):
             "provider": ["A"],
             "tpma_code": ["tpma1"],
             "fyear": [202425],
-            "diagnosis": [101],
+            "diagnosis": ["A01"],
             "n": [1],
             "total": [10],
             "pcnt": [0.1],
         }
     ).lazy()
     mocker.patch.object(diagnoses, "read_azure_parquet_file", return_value=data)
+    mocker.patch.object(
+        diagnoses,
+        "read_azure_csv_file",
+        return_value=pl.DataFrame(
+            {"diagnosis_code": ["A01"], "diagnosis_description": ["First"]}
+        ).lazy(),
+    )
 
     # act
     actual = diagnoses.get_tpma_diagnoses_for_geography_and_year(
@@ -166,7 +195,15 @@ def test_route_returns_records(mocker):
     validate_mock = mocker.patch.object(
         diagnoses, "tpma_diagnoses_path_validate", return_value=(path, "dev")
     )
-    records = [{"diagnosis": "101", "n": 1, "total": 10, "pcnt": 0.1}]
+    records = [
+        {
+            "diagnosis_code": "A01",
+            "diagnosis_description": "First",
+            "n": 1,
+            "total": 10,
+            "pcnt": 0.1,
+        }
+    ]
     get_mock = mocker.patch.object(
         diagnoses, "get_tpma_diagnoses_for_geography_and_year", return_value=records
     )
@@ -220,7 +257,13 @@ def test_route_invalid_parameters_return_400(mocker):
 
 def test_response_model_and_schema():
     # arrange
-    record = {"diagnosis": "101", "n": 1.0, "total": 10.0, "pcnt": 0.1}
+    record = {
+        "diagnosis_code": "A01",
+        "diagnosis_description": "First",
+        "n": 1.0,
+        "total": 10.0,
+        "pcnt": 0.1,
+    }
 
     # act and assert
     assert diagnoses.Diagnosis.model_validate(record).model_dump() == record

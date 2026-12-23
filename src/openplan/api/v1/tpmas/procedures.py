@@ -7,7 +7,7 @@ import polars as pl
 from azure_functions_openapi import openapi
 from pydantic import BaseModel, ConfigDict, TypeAdapter
 
-from openplan.api.v1.data import read_azure_parquet_file
+from openplan.api.v1.data import read_azure_csv_file, read_azure_parquet_file
 from openplan.api.v1.handle_route_errors import handle_route_errors
 from openplan.api.v1.models.fyear import FinancialYearPath
 from openplan.api.v1.models.version import VersionQuery, version_query_validate
@@ -21,7 +21,8 @@ logger = logging.getLogger(__name__)
 class Procedure(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    procedure: str
+    procedure_code: str
+    procedure_description: str
     n: float
     total: float
     pcnt: float
@@ -59,13 +60,18 @@ def get_tpma_procedures_for_geography_and_year(
 ) -> list[dict[str, Any]]:
     geography_type: str = geography_type.filepath
     filename = f"{version}/{geography_type}/procedures.parquet"
+
+    procedure_codes = read_azure_csv_file("api/procedures.csv")
     return (
         read_azure_parquet_file(filename)
         .filter(pl.col(geography_type) == geography_code)
         .filter(pl.col("tpma_code") == tpma)
         .filter(pl.col("fyear") == fyear)
+        .with_columns(pl.col("procedure_code").cast(pl.String))
+        .join(procedure_codes, on="procedure_code")
         .select(
-            pl.col("procedure_code").cast(pl.String),
+            pl.col("procedure_code"),
+            pl.col("procedure_description"),
             pl.col("n"),
             pl.col("total"),
             pl.col("pcnt"),

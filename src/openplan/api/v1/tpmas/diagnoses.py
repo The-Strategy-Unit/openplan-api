@@ -7,7 +7,7 @@ import polars as pl
 from azure_functions_openapi import openapi
 from pydantic import BaseModel, ConfigDict, TypeAdapter
 
-from openplan.api.v1.data import read_azure_parquet_file
+from openplan.api.v1.data import read_azure_csv_file, read_azure_parquet_file
 from openplan.api.v1.handle_route_errors import handle_route_errors
 from openplan.api.v1.models.fyear import FinancialYearPath
 from openplan.api.v1.models.version import VersionQuery, version_query_validate
@@ -21,7 +21,8 @@ logger = logging.getLogger(__name__)
 class Diagnosis(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    diagnosis: str
+    diagnosis_code: str
+    diagnosis_description: str
     n: float
     total: float
     pcnt: float
@@ -59,21 +60,26 @@ def get_tpma_diagnoses_for_geography_and_year(
 ) -> list[dict[str, Any]]:
     geography_type: str = geography_type.filepath
     filename = f"{version}/{geography_type}/diagnoses.parquet"
-    return (
+
+    diagnosis_codes = read_azure_csv_file("api/diagnoses.csv")
+    diagnoses = (
         read_azure_parquet_file(filename)
         .filter(pl.col(geography_type) == geography_code)
         .filter(pl.col("tpma_code") == tpma)
         .filter(pl.col("fyear") == fyear)
+        .rename({"diagnosis": "diagnosis_code"})
+        .join(diagnosis_codes, on="diagnosis_code")
         .select(
-            pl.col("diagnosis").cast(pl.String),
+            pl.col("diagnosis_code"),
+            pl.col("diagnosis_description"),
             pl.col("n"),
             pl.col("total"),
             pl.col("pcnt"),
         )
         .sort(pl.col("pcnt"), descending=True)
-        .collect()
-        .to_dicts()
     )
+
+    return diagnoses.collect().to_dicts()
 
 
 @bp.route(

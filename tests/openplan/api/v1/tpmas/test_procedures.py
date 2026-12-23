@@ -102,20 +102,29 @@ def test_get_records_filters_sorts_and_selects(
     # arrange
     data = pl.DataFrame(
         {
-            "provider": ["A", "A", "B", "A", "A"],
-            "lad23cd": ["E", "E", "F", "E", "E"],
-            "icb": ["I", "I", "J", "I", "I"],
-            "tpma_code": ["tpma1", "tpma1", "tpma1", "tpma2", "tpma1"],
-            "fyear": [202425, 202425, 202425, 202425, 202324],
-            "procedure_code": [101, 102, 103, 104, 105],
-            "n": [1, 2, 3, 4, 5],
-            "total": [10, 10, 10, 10, 10],
-            "pcnt": [0.1, 0.2, 0.9, 0.8, 0.7],
-            "other_column": [1, 2, 3, 4, 5],
+            "provider": ["A", "A", "B", "A", "A", "A"],
+            "lad23cd": ["E", "E", "F", "E", "E", "E"],
+            "icb": ["I", "I", "J", "I", "I", "I"],
+            "tpma_code": ["tpma1", "tpma1", "tpma1", "tpma2", "tpma1", "tpma1"],
+            "fyear": [202425, 202425, 202425, 202425, 202324, 202425],
+            "procedure_code": [101, 102, 103, 104, 105, 106],
+            "n": [1, 2, 3, 4, 5, 6],
+            "total": [10, 10, 10, 10, 10, 10],
+            "pcnt": [0.1, 0.2, 0.9, 0.8, 0.7, 0.6],
+            "other_column": [1, 2, 3, 4, 5, 6],
         }
     ).lazy()
     read_parquet = mocker.patch.object(
         procedures, "read_azure_parquet_file", return_value=data
+    )
+    reference = pl.DataFrame(
+        {
+            "procedure_code": ["101", "102", "103", "104", "105"],
+            "procedure_description": ["First", "Second", "Third", "Fourth", "Fifth"],
+        }
+    ).lazy()
+    read_csv = mocker.patch.object(
+        procedures, "read_azure_csv_file", return_value=reference
     )
 
     # act
@@ -125,10 +134,23 @@ def test_get_records_filters_sorts_and_selects(
 
     # assert
     assert actual == [
-        {"procedure_code": "102", "n": 2, "total": 10, "pcnt": 0.2},
-        {"procedure_code": "101", "n": 1, "total": 10, "pcnt": 0.1},
+        {
+            "procedure_code": "102",
+            "procedure_description": "Second",
+            "n": 2,
+            "total": 10,
+            "pcnt": 0.2,
+        },
+        {
+            "procedure_code": "101",
+            "procedure_description": "First",
+            "n": 1,
+            "total": 10,
+            "pcnt": 0.1,
+        },
     ]
     read_parquet.assert_called_once_with(f"v1/{filepath}/procedures.parquet")
+    read_csv.assert_called_once_with("api/procedures.csv")
 
 
 def test_get_records_no_matches(mocker):
@@ -145,6 +167,13 @@ def test_get_records_no_matches(mocker):
         }
     ).lazy()
     mocker.patch.object(procedures, "read_azure_parquet_file", return_value=data)
+    mocker.patch.object(
+        procedures,
+        "read_azure_csv_file",
+        return_value=pl.DataFrame(
+            {"procedure_code": ["101"], "procedure_description": ["First"]}
+        ).lazy(),
+    )
 
     # act
     actual = procedures.get_tpma_procedures_for_geography_and_year(
@@ -165,7 +194,15 @@ def test_route_returns_records(mocker):
     validate_mock = mocker.patch.object(
         procedures, "tpma_procedures_path_validate", return_value=(path, "dev")
     )
-    records = [{"procedure_code": "101", "n": 1, "total": 10, "pcnt": 0.1}]
+    records = [
+        {
+            "procedure_code": "101",
+            "procedure_description": "First",
+            "n": 1,
+            "total": 10,
+            "pcnt": 0.1,
+        }
+    ]
     get_mock = mocker.patch.object(
         procedures, "get_tpma_procedures_for_geography_and_year", return_value=records
     )
@@ -219,7 +256,13 @@ def test_route_invalid_parameters_return_400(mocker):
 
 def test_response_model_and_schema():
     # arrange
-    record = {"procedure": "101", "n": 1.0, "total": 10.0, "pcnt": 0.1}
+    record = {
+        "procedure_code": "101",
+        "procedure_description": "First",
+        "n": 1.0,
+        "total": 10.0,
+        "pcnt": 0.1,
+    }
 
     # act and assert
     assert procedures.Procedure.model_validate(record).model_dump() == record
