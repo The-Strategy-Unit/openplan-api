@@ -3,7 +3,7 @@ import logging
 import azure.functions as func
 from azure_functions_openapi import get_openapi_json, render_swagger_ui
 
-from openplan.api.v1 import demographics, tpmas
+from openplan.api.v1 import baseline, demographics, tpmas
 from openplan.api.v1.reference import (
     diagnosis_codes,
     geographies,
@@ -37,6 +37,7 @@ app.register_blueprint(diagnosis_codes.bp)
 app.register_blueprint(procedure_codes.bp)
 
 app.register_blueprint(demographics.bp)
+app.register_blueprint(baseline.bp)
 
 app.register_blueprint(tpmas.bp)
 
