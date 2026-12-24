@@ -20,8 +20,8 @@ from openplan.api.v1.tpmas import diagnoses
 )
 def test_path_validate(mocker, geography_type, geography_code, validator):
     # arrange
-    version_validate = mocker.patch.object(
-        diagnoses, "version_query_validate", return_value="dev"
+    version_validate = mocker.patch(
+        "openplan.api.v1.tpmas.version_query_validate", return_value="dev"
     )
     geography_validate = mocker.patch(
         f"openplan.api.v1.reference.geographies.{validator}", return_value=True
@@ -39,7 +39,7 @@ def test_path_validate(mocker, geography_type, geography_code, validator):
     )
 
     # act
-    path, version = diagnoses.tpma_diagnoses_path_validate(req)
+    path, version = diagnoses.tpma_geography_fyear_path_validate(req)
 
     # assert
     assert path.geography_type == GeographyType(geography_type)
@@ -66,7 +66,7 @@ def test_path_validate_rejects_invalid_parameters(
     mocker, invalid_params, invalid_field
 ):
     # arrange
-    mocker.patch.object(diagnoses, "version_query_validate", return_value="dev")
+    mocker.patch("openplan.api.v1.tpmas.version_query_validate", return_value="dev")
     mocker.patch(
         "openplan.api.v1.reference.geographies.is_valid_provider", return_value=True
     )
@@ -83,7 +83,7 @@ def test_path_validate_rejects_invalid_parameters(
 
     # act and assert
     with pytest.raises(ValidationError) as exc:
-        diagnoses.tpma_diagnoses_path_validate(req)
+        diagnoses.tpma_geography_fyear_path_validate(req)
 
     assert invalid_field in [error["loc"][0] for error in exc.value.errors()]
 
@@ -193,7 +193,7 @@ def test_route_returns_records(mocker):
         tpma="IP-AA-001",
     )
     validate_mock = mocker.patch.object(
-        diagnoses, "tpma_diagnoses_path_validate", return_value=(path, "dev")
+        diagnoses, "tpma_geography_fyear_path_validate", return_value=(path, "dev")
     )
     records = [
         {
@@ -224,7 +224,7 @@ def test_route_returns_records(mocker):
 
 def test_route_invalid_parameters_return_400(mocker):
     # arrange
-    mocker.patch.object(diagnoses, "version_query_validate", return_value="dev")
+    mocker.patch("openplan.api.v1.tpmas.version_query_validate", return_value="dev")
     mocker.patch(
         "openplan.api.v1.reference.geographies.is_valid_provider", return_value=True
     )

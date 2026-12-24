@@ -9,10 +9,12 @@ from pydantic import BaseModel, ConfigDict, TypeAdapter
 
 from openplan.api.v1.data import read_azure_csv_file, read_azure_parquet_file
 from openplan.api.v1.handle_route_errors import handle_route_errors
-from openplan.api.v1.models.fyear import FinancialYearPath
-from openplan.api.v1.models.version import VersionQuery, version_query_validate
-from openplan.api.v1.reference.geographies import GeographyPath, GeographyType
-from openplan.api.v1.tpmas import TPMAPath
+from openplan.api.v1.models.version import VersionQuery
+from openplan.api.v1.reference.geographies import GeographyType
+from openplan.api.v1.tpmas import (
+    TPMAGeographyFYearPath,
+    tpma_geography_fyear_path_validate,
+)
 
 bp = func.Blueprint()
 logger = logging.getLogger(__name__)
@@ -29,26 +31,6 @@ class Procedure(BaseModel):
 
 
 ProceduresResponse = TypeAdapter(list[Procedure]).json_schema()
-
-
-class ProceduresPath(GeographyPath, FinancialYearPath, TPMAPath):
-    pass
-
-
-def tpma_procedures_path_validate(
-    req: func.HttpRequest,
-) -> tuple[ProceduresPath, str]:
-    version = version_query_validate(req)
-    path = ProceduresPath.model_validate(
-        {
-            "geography_type": req.route_params.get("geography_type"),
-            "geography_code": req.route_params.get("geography_code"),
-            "fyear": req.route_params.get("fyear"),
-            "tpma": req.route_params.get("tpma"),
-        },
-        context=version,
-    )
-    return path, version
 
 
 def get_tpma_procedures_for_geography_and_year(
@@ -90,7 +72,7 @@ def get_tpma_procedures_for_geography_and_year(
     summary="Get TPMA procedures for a geography and year",
     description="Returns procedures for the specified geography, financial year, and TPMA.",
     tags=["TPMAs"],
-    path=ProceduresPath,
+    path=TPMAGeographyFYearPath,
     querystring=VersionQuery,
     responses={
         200: {
@@ -108,7 +90,7 @@ def get_tpma_procedures_for_geography_and_year(
 def route_tpma_procedures_for_geography_and_fyear(
     req: func.HttpRequest,
 ) -> func.HttpResponse:
-    path, version = tpma_procedures_path_validate(req)
+    path, version = tpma_geography_fyear_path_validate(req)
 
     logger.info(
         "Request for procedures by geography: version=%s, geography_type=%s, "

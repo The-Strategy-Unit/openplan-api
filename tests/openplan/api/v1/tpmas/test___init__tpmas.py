@@ -142,6 +142,53 @@ def test_validate_tpma_path(mocker):
     mock_validate_tpma.assert_called_once_with("IP-AA-001", "dev")
 
 
+@pytest.mark.parametrize(
+    "geography_type, geography_code, validator",
+    [
+        ("provider", "R00", "is_valid_provider"),
+        ("local_authority", "E06000001", "is_valid_local_authority"),
+        ("icb", "R00", "is_valid_icb"),
+    ],
+)
+def test_validate_tpma_geography_fyear_path(
+    mocker, geography_type, geography_code, validator
+):
+    # arrange
+    mock_version_validate = mocker.patch(
+        "openplan.api.v1.tpmas.version_query_validate",
+        return_value="dev",
+    )
+    mock_validate_geography = mocker.patch(
+        f"openplan.api.v1.reference.geographies.{validator}",
+        return_value=True,
+    )
+    mock_validate_tpma = mocker.patch(
+        "openplan.api.v1.tpmas.is_valid_tpma",
+        return_value=True,
+    )
+    req = Mock(
+        route_params={
+            "geography_type": geography_type,
+            "geography_code": geography_code,
+            "fyear": "202425",
+            "tpma": "IP-AA-001",
+        }
+    )
+
+    # act
+    path, version = tpmas.tpma_geography_fyear_path_validate(req)
+
+    # assert
+    assert path.geography_type.value == geography_type
+    assert path.geography_code == geography_code
+    assert path.fyear == "202425"
+    assert path.tpma == "IP-AA-001"
+    assert version == "dev"
+    mock_version_validate.assert_called_once_with(req)
+    mock_validate_geography.assert_called_once_with(geography_code, "dev")
+    mock_validate_tpma.assert_called_once_with("IP-AA-001", "dev")
+
+
 def test_route_tpmas(mocker):
     # arrange
     mock_get_tpmas = mocker.patch(
