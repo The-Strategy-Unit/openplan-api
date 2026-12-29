@@ -10,7 +10,7 @@ from openplan.api.v1.reference import (
     peers,
     procedure_codes,
 )
-from openplan.api.v1.tpmas import diagnoses, procedures, rates
+from openplan.api.v1.tpmas import age_sex, diagnoses, procedures, rates
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 logger = logging.getLogger(__name__)
@@ -41,5 +41,6 @@ app.register_blueprint(demographics.bp)
 app.register_blueprint(tpmas.bp)
 
 app.register_blueprint(rates.bp)
+app.register_blueprint(age_sex.bp)
 app.register_blueprint(diagnoses.bp)
 app.register_blueprint(procedures.bp)
