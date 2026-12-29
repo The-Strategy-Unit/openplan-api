@@ -140,7 +140,7 @@ def get_tpma_rates_for_fyear(
 @openapi(
     summary="Get TPMA rates for a geography",
     description="Returns rates for the specified geography and TPMA.",
-    tags=["TPMA Rates"],
+    tags=["TPMAs"],
     path=TPMAGeographyPath,
     querystring=VersionQuery,
     responses={
@@ -183,7 +183,7 @@ def route_tpma_rates_for_geography(req: func.HttpRequest) -> func.HttpResponse:
 @openapi(
     summary="Get TPMA rates for a financial year",
     description="Returns rates for the specified financial year and TPMA.",
-    tags=["TPMA Rates"],
+    tags=["TPMAs"],
     path=TPMAFyearPath,
     querystring=VersionQuery,
     responses={

@@ -2,6 +2,8 @@
 
 - Implement API code under `src/openplan/`; keep tests under the matching `tests/openplan/` package.
 
+- Strucutre tests with arrange, act, assert comments.
+
 - Define API handlers in blueprint modules under `src/openplan/`; register each blueprint in `function_app.py`. Follow neighboring API route patterns: define request models and validation with Pydantic, document API routes with `@openapi`, and wrap API routes with `@handle_route_errors`.
 
 - Use the Parquet, CSV, and JSON readers in `openplan.api.v1.data` for dataset files. They share a download cache. Use Polars for tabular data. Keep Azure storage access and credential handling in `src/openplan/api/v1/data.py` and configuration in `src/openplan/api/v1/settings.py`. If a new reader is needed, name the dataset and proposed reader, ask the user for approval, and wait for their answer before adding it.
