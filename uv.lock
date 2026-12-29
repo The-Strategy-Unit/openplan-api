@@ -38,16 +38,16 @@ wheels = [
 
 [[package]]
 name = "azure-functions-openapi"
-version = "0.32.2"
+version = "0.33.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "azure-functions" },
     { name = "pydantic" },
     { name = "pyyaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/3b/92/76cd820857dfb9adc6cb9feb82e74544696ede8bdc8cd9c41a1e4a431ede/azure_functions_openapi-0.32.2.tar.gz", hash = "sha256:93172a8d9e800e87a43f6decb73870ccbe1829ba0e9a940dff62c91540c2d552", size = 682570, upload-time = "2026-12-17T02:34:49.253Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/31/e7/fdbbf8fe81f6ca87811e06e2a93099ed5dbd62e737c6844cbea300b97b20/azure_functions_openapi-0.33.0.tar.gz", hash = "sha256:12c18da651fd687c3c760f7ab0a7c59d5e31723c92a5e5edfcdf34f14d70ffd0", size = 686141, upload-time = "2026-12-24T15:49:52.55Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/42/e6/4e9c5b2e30dee53ce834ac02b32414b552caeb625988659bd144781a6756/azure_functions_openapi-0.32.2-py3-none-any.whl", hash = "sha256:b39fa28ea0b88ad4e5920c00e698e323d02ce2cd235efeee3e83483450d86305", size = 136999, upload-time = "2026-12-17T02:34:47.821Z" },
+    { url = "https://files.pythonhosted.org/packages/2f/40/65fa524ef1e7dadfc65914470d516906c15f7a02776e97fd0dd789d9ad8c/azure_functions_openapi-0.33.0-py3-none-any.whl", hash = "sha256:a00587b733c8b5d3020699786db9ec38ca9a247d807ad3f9f6ec916b40a38cbc", size = 138189, upload-time = "2026-12-24T15:49:51.336Z" },
 ]
 
 [[package]]
@@ -676,11 +676,11 @@ wheels = [
 
 [[package]]
 name = "python-dotenv"
-version = "1.2.4"
+version = "1.2.5"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/74/26/2fbeedb218a787a5eea551c7532cac4e009f83d689dd2faa0d0353473f86/python_dotenv-1.2.4.tar.gz", hash = "sha256:f0d53e69935a851c0dcc78f3ab7aaccd8cabef0b92382b576b824212902873c0", size = 60824, upload-time = "2026-10-01T05:36:10Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/82/6c/4ad2b1fd498588b670e69dede1e18e9e12674789105b7bf0e373abbd06f2/python_dotenv-1.2.5.tar.gz", hash = "sha256:1167a9181eac99aaee333b23145ef2c9c4f616bb079738aa7f4ccd2bbcaac245", size = 73214, upload-time = "2026-12-26T03:55:13.294Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/60/d1/38f3a3405989a89ac18390803e70c6ad7c7760da4f9b83cbeca0c44a0c72/python_dotenv-1.2.4-py3-none-any.whl", hash = "sha256:42269a8a5b3fd54ffa6f3d84b18abed50064717576b4ecf03dc4a55d8aa04fdc", size = 23266, upload-time = "2026-10-01T05:36:08.633Z" },
+    { url = "https://files.pythonhosted.org/packages/d8/a4/fcf237989bf55cbec89815d0520bc804748ff216537b905b8bc1efa902b6/python_dotenv-1.2.5-py3-none-any.whl", hash = "sha256:073c49d7fb901a4825ab4a42bb8c4b18e1a13b7b920344888a6f40dc1f9ae300", size = 25450, upload-time = "2026-12-26T03:55:11.797Z" },
 ]
 
 [[package]]
